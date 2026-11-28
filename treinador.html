@@ -4068,7 +4068,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     nomes.forEach(function (n, i) { f.push({ n: 'xl/worksheets/sheet' + (i + 1) + '.xml', d: xlsxSheet(folhas[n]) }); });
     return zipStore(f);
   }
-  function liveExport(b) {
+  function liveExport(b, fil) {
     var out = {}, falhou = [], i = 0, rot = b.textContent;
     b.disabled = true;
     function seg() {
@@ -4078,7 +4078,16 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     }
     seg().then(function () {
       var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
-      var nome = '1pc-backup-' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+      if (fil && fil.fn) {   /* exportação separada: só atletas do grupo/modalidade escolhido */
+        var okA = {}, okT = {};
+        out.atletas = (out.atletas || []).filter(function (a) { var e = fil.fn(a); if (e) okA[a.id] = true; return e; });
+        (out.treinos || []).forEach(function (t) { if (okA[t.atleta_id]) okT[t.id] = true; });
+        Object.keys(out).forEach(function (k) {
+          if (k === 'atletas' || k === 'exercicios') return;
+          out[k] = out[k].filter(function (r) { return r.atleta_id ? !!okA[r.atleta_id] : r.treino_id ? !!okT[r.treino_id] : true; });
+        });
+      }
+      var nome = '1pc-' + (fil && fil.sufixo ? fil.sufixo : 'backup') + '-' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
       var tot = 0; Object.keys(out).forEach(function (k) { if (EXP_VER[k]) tot += out[k].length; });
       var msg = function (fmt) { return 'Exportação feita: ' + tot + ' linhas em ' + Object.keys(out).filter(function (k) { return EXP_VER[k]; }).length + ' folhas (' + nome + '.' + fmt + ').' + (falhou.length ? '\nNão foi possível ler: ' + falhou.join(', ') + '.' : '') + '\nOs PINs não são incluídos.'; };
       var gravar = function (blob, ext) {
@@ -4502,6 +4511,23 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   var ONSECS = [['semana', 'Esta semana'], ['alunos', 'Alunos'], ['macro', 'Macro'], ['plano', 'Planear'], ['planos', 'Ver planos'], ['registar', 'Registar sessão'], ['pagamentos', 'Pagamentos'], ['dados', 'Dados'], ['evolucao', 'Evolução'], ['testes', 'Testes'], ['rep', 'Relatório']];
   var ONG = { alunos: 'atletas', macro: 'macro', plano: 'plano', planos: 'planos', registar: 'registar', pagamentos: 'pagamentos', evolucao: 'evolucao', testes: 'testes' };
   function liveOnSet(k) { ONSUB = k; lsSet('alvo.osub', k); document.querySelectorAll('#o-tabs [data-o2]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-o2') === ONSUB)); }); }
+  function liveExpBtn(b) {
+    var k = b.getAttribute('data-exp'), m = b.getAttribute('data-m') || '';
+    var f = k === 'tudo' ? null : k === 'pt' ? { sufixo: 'online-training', fn: function (a) { return a.grupo === 'pt'; } }
+      : k === 'out' ? { sufixo: 'modalidades', fn: function (a) { return a.grupo !== 'pt'; } }
+      : { sufixo: m.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'modalidade', fn: function (a) { return a.grupo !== 'pt' && a.modalidade === m; } };
+    liveExport(b, f);
+  }
+  function liveExpMontar() {
+    var el = document.getElementById('t-expl'); if (!el) return;
+    var mods = {}; ((RAWD && RAWD.D.atletas) || []).forEach(function (a) { if (a.grupo !== 'pt' && a.modalidade) mods[a.modalidade] = 1; });
+    var h = '<p class="small" style="margin:0">Exportar dados (Excel)</p>' +
+      '<button type="button" data-exp="pt">Online training</button>' +
+      '<button type="button" data-exp="out">Outras modalidades (todas)</button>' +
+      Object.keys(mods).sort().map(function (m) { return '<button type="button" data-exp="mod" data-m="' + esc(m) + '">' + esc(m) + '</button>'; }).join('') +
+      '<button type="button" data-exp="tudo">Cópia de segurança completa</button>';
+    el.innerHTML = h;
+  }
   (function criarNav() {
     var v = $('#view-treinador'), ref = $('#g-panel');
     if (!v || !ref) return;
@@ -4515,15 +4541,15 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var sm = document.createElement('div'); sm.className = 'panel'; sm.id = 'p-semana'; sm.hidden = true;
     sm.innerHTML = '<header><div><p class="kicker">Semana corrente</p><h2>Quem preencheu</h2></div></header><div class="chips" id="sem-modo" role="group" aria-label="Esta semana"><button class="chip" data-sm2="preencheu" aria-pressed="true">Quem preencheu</button><button class="chip" data-sm2="acessos" aria-pressed="false">Acessos</button></div><div id="sem-out"></div><div id="ac-out" hidden></div>';
     var ms = document.createElement('div'); ms.className = 'panel'; ms.id = 'p-mais'; ms.hidden = true;
-    ms.innerHTML = '<header><div><p class="kicker">Mais</p><h2>Ferramentas</h2></div></header><div class="mais-l"><button type="button" id="t-exp2">Exportar dados (Excel)</button><button type="button" data-t2="eu">Eu (os meus treinos e dados)</button><button type="button" id="t-sair2">Sair</button></div>';
+    ms.innerHTML = '<header><div><p class="kicker">Mais</p><h2>Ferramentas</h2></div></header><div class="mais-l"><div id="t-expl" class="mais-l" style="display:grid;gap:8px"></div><button type="button" data-t2="eu">Eu (os meus treinos e dados)</button><button type="button" id="t-sair2">Sair</button></div>';
     sm.addEventListener('click', function (e) {
       var b = e.target.closest('[data-sm2]'); if (b) { SEMM = b.getAttribute('data-sm2'); semModo(); return; }
       var f = e.target.closest('[data-acf]'); if (f) { ACF = f.getAttribute('data-acf'); acRender(); return; }
       var r = e.target.closest('[data-aco]'); if (r) { ACO = ACO === r.getAttribute('data-aco') ? '' : r.getAttribute('data-aco'); acRender(); }
     });
     ms.addEventListener('click', function (e) {
+      var xb = e.target.closest('[data-exp]'); if (xb) { liveExpBtn(xb); return; }
       var b = e.target.closest('[data-t2]'); if (b) { TAB = b.getAttribute('data-t2'); lsSet('alvo.tab', TAB); applyTab(); window.scrollTo(0, 0); return; }
-      if (e.target.closest('#t-exp2')) liveExport(e.target.closest('#t-exp2'));
       if (e.target.closest('#t-sair2')) $('#t-sair').click();
     });
     v.insertBefore(nav, ref); v.insertBefore(sm, ref); v.insertBefore(ms, ref);
@@ -4544,7 +4570,6 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     nav.addEventListener('click', function (e) {
       var b = e.target.closest('[data-t2]');
       if (b) { TAB = b.getAttribute('data-t2'); lsSet('alvo.tab', TAB); applyTab(); window.scrollTo(0, 0); return; }
-      if (e.target.closest('#t-exp2')) liveExport(e.target.closest('#t-exp2'));
       if (e.target.closest('#t-sair2')) $('#t-sair').click();
     });
   })();
@@ -4765,6 +4790,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     }
     if (TAB === 'semana' || (on && ONSUB === 'semana')) { renderSemana(); semModo(); }
     if (showDados && DSUB === 'p-hist') renderHist();
+    if (TAB === 'mais') liveExpMontar();
   }
   /* ---------- Esta semana: quem preencheu (semana a semana, filtros, detalhe) ---------- */
   var SEMW = 0, SEMF = { m: '*', sel: {} }, SEMO = null, SEMMSG = '';
@@ -6985,7 +7011,8 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       tGet('teste_categorias', 'select=id,nome,ordem&order=ordem,nome').catch(function () { return null; }),
       tGet('perfis_fv', 'select=id,atleta_id,data,exercicio,metrica,limiar,pontos,nota&order=data,id').catch(function () { return null; })
     ]).then(function (r) {
-      G.tes = r[0] || []; G.cat = r[1]; G.fv = r[2]; G.tesErr = '';
+      var idsG = {}; G.atl.forEach(function (a) { idsG[a.id] = 1; });
+      G.tes = (r[0] || []).filter(function (t) { return idsG[t.atleta_id]; }); G.cat = r[1]; G.fv = r[2]; G.tesErr = '';
       if (!G.cat || !G.fv) G.tesErr = 'Falta correr a parte 21 do SQL no Supabase (categorias e perfil carga-velocidade).';
       G.cat = G.cat || []; G.fv = G.fv || [];
       gRenderTes();
