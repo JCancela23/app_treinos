@@ -5103,6 +5103,27 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     (rows || []).forEach(function (r) { NOTV[r.tipo + '|' + r.nota_id] = r.hash; });
     try { var o = JSON.parse(lsGet('alvo.notv') || '{}'); Object.keys(o).forEach(function (k) { if (!NOTV[k]) NOTV[k] = o[k]; }); } catch (e) { /* ignora */ }
   }
+  /* notas com códigos (C2, D2…): acrescenta o nome do exercício, lido do plano desse dia */
+  var NCOD = {};
+  function notaCodAplicar() {
+    document.querySelectorAll('[data-nk]:not([data-nd])').forEach(function (el) {
+      var k = el.getAttribute('data-nk'), c = NCOD[k];
+      if (c === undefined) {
+        NCOD[k] = null; var pr = k.split('|');
+        tGet('treinos', 'atleta_id=eq.' + encodeURIComponent(pr[0]) + '&data=eq.' + encodeURIComponent(pr[1]) + '&select=treino_itens(id,bloco,ordem,grupo,circuito,exercicios(nome))&treino_itens.alt_de=is.null').then(function (r) {
+          var its = []; (r || []).forEach(function (t) { (t.treino_itens || []).forEach(function (i) { its.push(i); }); });
+          var cod = gCodUnid(its.map(function (i) { return { ref: i.id, bloco: i.bloco, ordem: i.ordem, grupo: i.grupo, circuito: i.circuito }; })), m = {};
+          its.forEach(function (i) { var ex = Array.isArray(i.exercicios) ? i.exercicios[0] : i.exercicios; if (cod[i.id] && ex) m[cod[i.id]] = ex.nome; });
+          NCOD[k] = m; notaCodAplicar();
+        }).catch(function () { NCOD[k] = {}; });
+        return;
+      }
+      if (!c) return;
+      el.setAttribute('data-nd', '1');
+      el.innerHTML = esc(el.textContent).replace(/\b([A-J]\d{1,2})\b/g, function (m0) { return c[m0] ? '<b>' + m0 + '</b> <i class="cod-n">(' + esc(c[m0]) + ')</i>' : m0; });
+    });
+  }
+  (function () { var tm = null; new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(notaCodAplicar, 150); }).observe(document.body, { childList: true, subtree: true }); })();
   var NRESP = { edit: '' };
   var NT_AT = { percebi: 'Percebi', ainda_doi: 'Ainda dói', passou: 'Já passou', outro: 'Outra coisa' };
   function notaAtTxt(at, tx) { return at === 'outro' ? (tx || '') : (NT_AT[at] || '') + (tx ? ' · ' + tx : ''); }
@@ -5148,7 +5169,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     });
   }
   function notaHtml(it, comAt, semResp) {
-    return '<div class="nota-it' + (it.novo ? ' n' : '') + '"><div class="nh">' + notaTag(it) + (comAt ? '<b>' + esc(it.nome) + '</b> · ' : '<b>' + fmtD(it.data) + '</b> · ') + esc(it.onde) + (comAt ? ' · ' + fmtD(it.data) : '') + (it.novo ? '<span class="nnew">NOVA</span>' : '') + '</div>' + (it.nota ? '<div class="nt">' + esc(it.nota) + '</div>' : '<div class="nt small">sem texto, só o motivo</div>') + (semResp ? '' : notaRespHtml(it)) + '</div>';
+    return '<div class="nota-it' + (it.novo ? ' n' : '') + '"><div class="nh">' + notaTag(it) + (comAt ? '<b>' + esc(it.nome) + '</b> · ' : '<b>' + fmtD(it.data) + '</b> · ') + esc(it.onde) + (comAt ? ' · ' + fmtD(it.data) : '') + (it.novo ? '<span class="nnew">NOVA</span>' : '') + '</div>' + (it.nota ? '<div class="nt"' + (it.tipo === 'bloco' ? ' data-nk="' + esc(it.at + '|' + it.data) + '"' : '') + '>' + esc(it.nota) + '</div>' : '<div class="nt small">sem texto, só o motivo</div>') + (semResp ? '' : notaRespHtml(it)) + '</div>';
   }
   function notasRender(a) {
     var p = $('#notas-body'); if (!p) return;
@@ -5203,7 +5224,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var nv = notasLista(null).filter(function (x) { return x.novo; });
     if (!nv.length) return;
     el = document.createElement('div'); el.id = 't-notas'; el.className = 'mac-warn'; el.setAttribute('role', 'alert'); el.style.margin = '10px 14px';
-    el.innerHTML = '<b>Notas novas dos atletas · ' + nv.length + '</b>' + nv.slice(0, 6).map(function (x) { return '<div class="nota-it' + (x.dor ? ' n' : '') + '">' + notaTag(x) + '<b>' + esc(x.nome) + '</b> <span class="small">· ' + esc(x.onde) + ' · ' + fmtD(x.data) + '</span>' + (x.nota ? '<br><span class="small">“' + esc(x.nota.length > 140 ? x.nota.slice(0, 140) + '…' : x.nota) + '”</span>' : '') + '<br>' + (x.tipo === 'ex' ? '' : '<button class="chip" type="button" data-tn="' + esc(x.tipo + '|' + x.id + '|' + x.at) + '" style="margin-top:4px">Responder</button>') + '</div>'; }).join('') + (nv.length > 6 ? '<span class="small">e mais ' + (nv.length - 6) + '.</span><br>' : '') + '<span class="small">Também em Atletas, Calendário e notas.</span><br><button class="chip" id="t-notas-ok" type="button">Ok, vi</button>';
+    el.innerHTML = '<b>Notas novas dos atletas · ' + nv.length + '</b>' + nv.slice(0, 6).map(function (x) { return '<div class="nota-it' + (x.dor ? ' n' : '') + '">' + notaTag(x) + '<b>' + esc(x.nome) + '</b> <span class="small">· ' + esc(x.onde) + ' · ' + fmtD(x.data) + '</span>' + (x.nota ? '<br><span class="small"' + (x.tipo === 'bloco' ? ' data-nk="' + esc(x.at + '|' + x.data) + '"' : '') + '>“' + esc(x.nota.length > 140 ? x.nota.slice(0, 140) + '…' : x.nota) + '”</span>' : '') + '<br>' + (x.tipo === 'ex' ? '' : '<button class="chip" type="button" data-tn="' + esc(x.tipo + '|' + x.id + '|' + x.at) + '" style="margin-top:4px">Responder</button>') + '</div>'; }).join('') + (nv.length > 6 ? '<span class="small">e mais ' + (nv.length - 6) + '.</span><br>' : '') + '<span class="small">Também em Atletas, Calendário e notas.</span><br><button class="chip" id="t-notas-ok" type="button">Ok, vi</button>';
     v.insertBefore(el, v.firstChild);
     el.querySelectorAll('[data-tn]').forEach(function (b) { b.addEventListener('click', function () { var pr = b.getAttribute('data-tn').split('|'); notaIrResponder(pr[0] + '|' + pr[1], pr[2]); }); });
     $('#t-notas-ok').addEventListener('click', function () { notasMarcar(nv).then(function () { el.remove(); try { renderSemana(); } catch (e) { /* opcional */ } }); });
@@ -5926,6 +5947,21 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   /* ====================== GESTÃO (treinador): atletas, exercícios, planear semana ====================== */
   var G = { atl: [], ex: [], tab: 'plano', sel: {}, semana: '', plan: null, edit: null, exEdit: null, exQ: '', srcAtl: '', srcSem: '' };
   var GBL = [['aquecimento', 'Warm-up'], ['preparacao', 'Preparation'], ['principal', 'Main'], ['acessorio', 'Accessory']];
+  /* códigos A1, B2… iguais aos que o atleta vê no treino (letra contínua no treino todo; número só dentro de um grupo/circuito) */
+  (function () { var st = document.createElement('style'); st.textContent = '.cod{display:inline-block;min-width:26px;text-align:center;background:var(--accent);color:#fff;border-radius:6px;font-weight:700;font-size:.78rem;padding:1px 6px;margin-right:6px}.cod-n{font-style:normal;opacity:.8}'; document.head.appendChild(st); })();
+  function gCodUnid(lista) {   /* lista: [{ref, bloco, ordem, grupo, circuito}] -> {ref: 'C2'} */
+    var bi = {}; GBL.forEach(function (b, i) { bi[b[0]] = i; });
+    var arr = lista.slice().sort(function (x, y) { return (bi[x.bloco] == null ? 9 : bi[x.bloco]) - (bi[y.bloco] == null ? 9 : bi[y.bloco]) || (x.ordem || 0) - (y.ordem || 0); });
+    var seen = {}, nU = 0, nX = 0, out = {};
+    arr.forEach(function (e) {
+      var key = e.grupo ? 'g' + e.grupo : e.circuito ? 'c' + e.bloco + '#' + e.circuito : 'x' + (nX++);
+      if (!seen[key]) seen[key] = { l: nU < 26 ? String.fromCharCode(65 + nU) : '', n: 0 }, nU++;
+      var u = seen[key]; u.n++;
+      out[e.ref] = u.l + (e.grupo || e.circuito ? u.n : '');
+    });
+    return out;
+  }
+  function gCodTag(c) { return c ? '<span class="cod">' + esc(c) + '</span>' : ''; }
   var GPAD = [['', 'Sem padrão'], ['squat', 'Squat'], ['hinge', 'Hip hinge'], ['push', 'Push'], ['pull', 'Pull'], ['plyo', 'Plyo'], ['throws', 'Throws (lançamentos)'], ['olympic', 'Olympic weightlifting'], ['handstand', 'Handstand'], ['locomocao', 'Locomoção'], ['core:ext', 'Core extensão'], ['core:flex', 'Core flexão'], ['core:lat', 'Core flexão lateral'], ['core:rot', 'Core rotação'], ['core:aext', 'Core anti-extensão'], ['core:aflex', 'Core anti-flexão'], ['core:alat', 'Core anti-flexão lateral'], ['core:arot', 'Core anti-rotação']];
   var GREG = [['carga', 'Carga (kg e reps)'], ['kg', 'Só carga (kg)'], ['vbt', 'Carga + VBT (kg e m/s)'], ['reps', 'Só repetições'], ['tempo', 'Tempo (segundos)'], ['cmj', 'CMJ (cm)'], ['bj', 'Distância (cm) · Broad jump'], ['feito', 'Só "feito"']];
   var DIASL = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
@@ -6722,6 +6758,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   }
   function pvDayHtml(t, B) {
     var h = '';
+    var COD = gCodUnid((t.treino_itens || []).map(function (it) { return { ref: it.id, bloco: it.bloco, ordem: it.ordem, grupo: it.grupo, circuito: it.circuito }; }));
     GBL.forEach(function (b) {
       var its = (t.treino_itens || []).filter(function (it) { return it.bloco === b[0]; }).sort(function (x, y) { return x.ordem - y.ordem; });
       if (!its.length) return;
@@ -6729,7 +6766,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       var line = function (it) {
         var ex = Array.isArray(it.exercicios) ? it.exercicios[0] : it.exercicios, rg = '';
         if (B && B.reg[it.id]) { var tx = B.reg[it.id].slice().sort(function (p, q) { return p.serie - q.serie; }).map(function (x) { return histSerie(x, ex ? ex.registo : 'feito'); }).filter(Boolean).join(' · '); if (tx) rg = '<div class="hreg">✓ ' + esc(tx) + '</div>'; }
-        return '<div class="small">• ' + esc(ex ? ex.nome : '?') + ' · ' + it.series + (it.reps ? ' × ' + esc(it.reps) : (it.grupo != null ? ' voltas' : ' séries')) + '</div>' + rg;
+        return '<div class="small">' + (COD[it.id] ? gCodTag(COD[it.id]) : '• ') + esc(ex ? ex.nome : '?') + ' · ' + it.series + (it.reps ? ' × ' + esc(it.reps) : (it.grupo != null ? ' voltas' : ' séries')) + '</div>' + rg;
       };
       var resB = function (code) { var x = B && B.res[t.id + '|' + code]; return x ? '<div class="hwod">Resultado: <b>' + esc(wodFmtRes({ formato: (cfg[code] || {}).formato, completo: x.completo, tempo_s: x.tempo_s, rondas: x.rondas, reps: x.reps })) + '</b>' + (x.nota ? ' <small>· ' + esc(x.nota) + '</small>' : '') + '</div>' : ''; };
       h += '<p class="small" style="margin-top:6px"><b>' + esc(b[1]) + '</b></p>';
@@ -7502,13 +7539,32 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       '<button class="chip" data-act="circ-del" data-d="' + i + '" data-b="' + b + '" data-n="' + n + '">Remover circuito (os exercícios ficam no bloco)</button></div>';
     return x;
   }
+  function gCodEd(d) {   /* códigos do editor, pela mesma regra do atleta */
+    var lista = [], gid = 0, ord = 0;
+    GBL.forEach(function (b) {
+      var cs = [0].concat(Object.keys(d.circ[b[0]] || {}).map(Number).sort(function (p, q) { return p - q; }));
+      cs.forEach(function (c) {
+        var emom = c > 0 && !!(d.circ[b[0]] && d.circ[b[0]][c]) && /^(emom|amrap|tabata)$/.test(d.circ[b[0]][c].formato);
+        var sec = [];
+        d.itens.forEach(function (it, k) { if (it.bloco === b[0] && (it.c || 0) === c) sec.push({ it: it, k: k }); });
+        var cur = 0;
+        sec.forEach(function (o, p) {
+          var lig = !emom && p > 0 && !!o.it.lig, nxt = sec[p + 1], membro = !emom && (lig || !!(nxt && nxt.it.lig));
+          if (membro && !lig) cur = ++gid; else if (!membro) cur = 0;
+          lista.push({ ref: o.k, bloco: b[0], ordem: ord++, grupo: membro ? cur : 0, circuito: membro ? 0 : c });
+        });
+      });
+    });
+    return gCodUnid(lista);
+  }
   function gSecHtml(i, d, bcode, c) {
+    var COD = gCodEd(d);
     var its = d.itens.map(function (it, k) { return { it: it, k: k }; }).filter(function (o) { return o.it.bloco === bcode && (o.it.c || 0) === c; });
     var emom = c > 0 && !!(d.circ[bcode] && d.circ[bcode][c]) && /^(emom|amrap|tabata)$/.test(d.circ[bcode][c].formato);
     var x = its.map(function (o, pos) {
       var ex = gExByName(o.it.ex), reg = ex ? ex.registo : 'feito';
       var lig = !emom && pos > 0 && !!o.it.lig, nxt = emom ? null : its[pos + 1], ult = !(nxt && nxt.it.lig);
-      return '<div class="gitem' + (lig ? ' gin' : '') + '"><div class="gname">' + (emom ? '<small>Exercício ' + (pos + 1) + ' · </small>' : '') + '<b>' + esc(o.it.ex) + '</b>' + gLesTag(o.it.ex) + (lig ? '<small> · no mesmo grupo que o anterior (as voltas são as do primeiro)</small>' : '') + '</div><div class="gctl">' +
+      return '<div class="gitem' + (lig ? ' gin' : '') + '"><div class="gname">' + gCodTag(COD[o.k]) + (emom ? '<small>Exercício ' + (pos + 1) + ' · </small>' : '') + '<b>' + esc(o.it.ex) + '</b>' + gLesTag(o.it.ex) + (lig ? '<small> · no mesmo grupo que o anterior (as voltas são as do primeiro)</small>' : '') + '</div><div class="gctl">' +
         (lig || emom ? '' : '<label class="gn">' + ((nxt && nxt.it.lig) ? 'Voltas' : 'Séries') + '<input inputmode="numeric" data-f="series" data-d="' + i + '" data-k="' + o.k + '" value="' + esc(o.it.series) + '"></label>') +
         '<label class="gn">Quantidade<input data-f="reps" data-d="' + i + '" data-k="' + o.k + '" value="' + esc(o.it.reps) + '"></label>' +
         '<label class="gn">Em<select data-f="unid" data-d="' + i + '" data-k="' + o.k + '">' + [['', 'reps'], ['s', 'segundos'], ['min', 'minutos'], ['m', 'metros'], ['km', 'km'], ['cal', 'calorias']].map(function (u) { return '<option value="' + u[0] + '"' + ((o.it.unid || '') === u[0] ? ' selected' : '') + '>' + u[1] + '</option>'; }).join('') + '</select></label>' +
