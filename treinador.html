@@ -5948,7 +5948,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   var G = { atl: [], ex: [], tab: 'plano', sel: {}, semana: '', plan: null, edit: null, exEdit: null, exQ: '', srcAtl: '', srcSem: '' };
   var GBL = [['aquecimento', 'Warm-up'], ['preparacao', 'Preparation'], ['principal', 'Main'], ['acessorio', 'Accessory']];
   /* códigos A1, B2… iguais aos que o atleta vê no treino (letra contínua no treino todo; número só dentro de um grupo/circuito) */
-  (function () { var st = document.createElement('style'); st.textContent = '.cod{display:inline-block;min-width:26px;text-align:center;background:var(--accent);color:#fff;border-radius:6px;font-weight:700;font-size:.78rem;padding:1px 6px;margin-right:6px}.cod-n{font-style:normal;opacity:.8}'; document.head.appendChild(st); })();
+  (function () { var st = document.createElement('style'); st.textContent = '.cod{display:inline-block;min-width:26px;text-align:center;background:var(--accent);color:#fff;border-radius:6px;font-weight:700;font-size:.78rem;padding:1px 6px;margin-right:6px}.cod-n{font-style:normal;opacity:.8}.pvgrp{border-left:3px solid var(--accent);padding-left:8px;margin:6px 0}.pvdesc{opacity:.8}'; document.head.appendChild(st); })();
   function gCodUnid(lista) {   /* lista: [{ref, bloco, ordem, grupo, circuito}] -> {ref: 'C2'} */
     var bi = {}; GBL.forEach(function (b, i) { bi[b[0]] = i; });
     var arr = lista.slice().sort(function (x, y) { return (bi[x.bloco] == null ? 9 : bi[x.bloco]) - (bi[y.bloco] == null ? 9 : bi[y.bloco]) || (x.ordem || 0) - (y.ordem || 0); });
@@ -6722,7 +6722,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var mon = PV.mon, end = isoAdd(mon, 6);
     PV.d = null; gRenderPlanos();
     return Promise.all([
-      tGet('treinos', 'data=gte.' + mon + '&data=lte.' + end + '&select=id,atleta_id,data,nome,tipo,treino_blocos(bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s,descricao),treino_itens(id,bloco,ordem,series,reps,circuito,grupo,exercicios(nome,registo))&order=data&treino_itens.alt_de=is.null&treino_itens.order=ordem'),
+      tGet('treinos', 'data=gte.' + mon + '&data=lte.' + end + '&select=id,atleta_id,data,nome,tipo,treino_blocos(bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s,descricao),treino_itens(id,bloco,ordem,series,reps,circuito,grupo,descanso_s,exercicios(nome,registo))&order=data&treino_itens.alt_de=is.null&treino_itens.order=ordem'),
       tGet('sessoes', 'data=gte.' + isoAdd(mon, -7) + '&select=atleta_id,treino_id,data,pse,minutos').catch(function () { return []; }),
       tGet('faltas', 'select=treino_id,motivo').catch(function () { return []; }),
       tGet('registos_serie', 'data=gte.' + isoAdd(mon, -7) + '&select=data,item_id,serie,carga_kg,reps,tempo_s,vbt_ms,cmj_cm,bj_cm,feito,item:treino_itens(treino_id)').catch(function () { return []; }),
@@ -6763,10 +6763,23 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       var its = (t.treino_itens || []).filter(function (it) { return it.bloco === b[0]; }).sort(function (x, y) { return x.ordem - y.ordem; });
       if (!its.length) return;
       var cfg = {}; (t.treino_blocos || []).forEach(function (c) { cfg[c.bloco] = c; });
-      var line = function (it) {
+      var line = function (it, grp) {
         var ex = Array.isArray(it.exercicios) ? it.exercicios[0] : it.exercicios, rg = '';
         if (B && B.reg[it.id]) { var tx = B.reg[it.id].slice().sort(function (p, q) { return p.serie - q.serie; }).map(function (x) { return histSerie(x, ex ? ex.registo : 'feito'); }).filter(Boolean).join(' · '); if (tx) rg = '<div class="hreg">✓ ' + esc(tx) + '</div>'; }
-        return '<div class="small">' + (COD[it.id] ? gCodTag(COD[it.id]) : '• ') + esc(ex ? ex.nome : '?') + ' · ' + it.series + (it.reps ? ' × ' + esc(it.reps) : (it.grupo != null ? ' voltas' : ' séries')) + '</div>' + rg;
+        var info = grp ? (it.reps ? ' · ' + esc(it.reps) : '') : ' · ' + it.series + (it.reps ? ' × ' + esc(it.reps) : (it.grupo != null ? ' voltas' : ' séries')) + (it.descanso_s ? ' · descanso ' + it.descanso_s + '"' : '');
+        return '<div class="small">' + (COD[it.id] ? gCodTag(COD[it.id]) : '• ') + esc(ex ? ex.nome : '?') + info + '</div>' + rg;
+      };
+      var linhas = function (arr) {   /* grupo (superset): cabeçalho com a letra e as voltas, os exercícios com as reps e o descanso no fim */
+        var o = '', i = 0;
+        while (i < arr.length) {
+          var it = arr[i];
+          if (it.grupo) {
+            var gr = []; while (i < arr.length && arr[i].grupo === it.grupo) gr.push(arr[i++]);
+            var letra = String(COD[it.id] || '').replace(/\d+$/, ''), ds = null; gr.forEach(function (x) { if (x.descanso_s) ds = x.descanso_s; });
+            o += '<div class="pvgrp"><div class="small"><b>' + esc(letra) + '</b> · ' + it.series + (it.series === 1 ? ' vez' : ' vezes') + '</div>' + gr.map(function (x) { return line(x, true); }).join('') + (ds ? '<div class="small pvdesc">Descanso ' + ds + '"</div>' : '') + '</div>';
+          } else { o += line(it, false); i++; }
+        }
+        return o;
       };
       var resB = function (code) { var x = B && B.res[t.id + '|' + code]; return x ? '<div class="hwod">Resultado: <b>' + esc(wodFmtRes({ formato: (cfg[code] || {}).formato, completo: x.completo, tempo_s: x.tempo_s, rondas: x.rondas, reps: x.reps })) + '</b>' + (x.nota ? ' <small>· ' + esc(x.nota) + '</small>' : '') + '</div>' : ''; };
       h += '<p class="small" style="margin-top:6px"><b>' + esc(b[1]) + '</b></p>';
@@ -6774,7 +6787,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       var cs = []; its.forEach(function (it) { var c = it.circuito || 0; if (cs.indexOf(c) < 0) cs.push(c); });
       cs.sort(function (p, q) { return p - q; }).forEach(function (c) {
         if (c) { var cf = cfg[b[0] + '#' + c]; h += '<div class="wodhead"><b>Circuito ' + c + (cf ? ' · ' + esc(wodTitle(cf)) : '') + '</b>' + (cf && cf.nome ? '<span class="wodname">' + esc(cf.nome) + '</span>' : '') + (cf && cf.descricao ? '<p class="small">' + esc(cf.descricao) + '</p>' : '') + '</div>'; }
-        h += its.filter(function (it) { return (it.circuito || 0) === c; }).map(line).join('') + resB(b[0] + (c ? '#' + c : ''));
+        h += linhas(its.filter(function (it) { return (it.circuito || 0) === c; })) + resB(b[0] + (c ? '#' + c : ''));
       });
     });
     var sx = B && B.ses[t.id];
