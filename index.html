@@ -350,6 +350,7 @@ table.rt { min-width: 0; font-size: .85rem; }
 .gfmt textarea{width:100%;font:inherit}
 
 .wodhead{border-left:3px solid var(--accent);padding:4px 10px;margin:4px 0 8px;display:grid;gap:2px}
+.wodrest{margin:4px 0 12px;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.05);font-weight:600;font-size:.9rem}
 .wodname{font-weight:700;color:var(--accent)}
 .wodres{display:grid;gap:8px;border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:8px}
 .wodrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -2708,7 +2709,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     if (!e.g || (i > 0 && bl.ex[i - 1].g === e.g)) return '';
     var z = grpSize(bl, i), L = grpLetter(bl, i), v = e.series, names = [], k;
     for (k = 0; k < z.n; k++) names.push(L + (k + 1));
-    return '<div class="sg-box"><div class="sg-hd"><div><b>BLOCO ' + L + ' · FAZ EM SEGUIDA</b><small>' + names.join(' → ') + ', sem parar entre ' + (z.n === 2 ? 'os dois' : 'eles') + '</small></div>' +
+    return '<div class="sg-box"><div class="sg-hd"><div><b>BLOCO ' + L + '</b><small>' + (names.length > 1 ? names.slice(0, -1).join(', ') + ', depois ' + names[names.length - 1] : names[0]) + (v > 1 ? '. Repete ' + v + ' vezes' : '') + '</small></div>' +
       '<div class="sg-big"><b>' + v + '×</b><span>' + (v === 1 ? 'VOLTA' : 'VOLTAS') + '</span></div></div><div class="sg-bd">';
   }
   function grpTag(bl, i) {
@@ -3915,9 +3916,12 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   function wIn(code, f, unit, v, mode) {
     return '<label class="f"><input data-wf="' + f + '" data-wb="' + code + '" inputmode="' + (mode || 'numeric') + '" placeholder="0" value="' + (v == null ? '' : esc(String(v))) + '" aria-label="' + unit + '"><span>' + unit + '</span></label>';
   }
+  function liveWodRest(c) {   /* pausa depois de um bloco (AMRAP, EMOM, For time…), definida pelo treinador */
+    return c && c.formato !== 'tabata' && c.descanso_s > 0 ? '<p class="wodrest">⏱ Descanso ' + fmtRest(c.descanso_s) + '</p>' : '';
+  }
   function liveWodBox(p, code) {
-    var c = p && p.cfg && p.cfg[code];
-    if (!c || !p.id || c.formato === 'livre') return '';
+    var c = p && p.cfg && p.cfg[code], rs = liveWodRest(c);
+    if (!c || !p.id || c.formato === 'livre') return rs;
     var r = WODR[p.id + '|' + code] || {}, f = c.formato, h = '<div class="wodres"><p class="small" style="font-weight:600">Resultado do bloco' + (c.nome ? ' · ' + esc(c.nome) : '') + '</p>';
     if (f === 'fortime') {
       var fin = r.completo !== false, m = r.tempo_s != null ? Math.floor(r.tempo_s / 60) : '', sg = r.tempo_s != null ? r.tempo_s % 60 : '';
@@ -3932,7 +3936,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     }
     h += '<label class="small" for="wn-' + code + '">Nota (carga usada, adaptações…)</label><textarea class="bnota" id="wn-' + code + '" data-wf="nota" data-wb="' + code + '" placeholder="Ex.: RX com 20 kg, remo 500 m">' + esc(r.nota || '') + '</textarea>' +
       '<button class="chip" data-wsave="' + code + '">Guardar resultado</button> <span class="small" role="status" id="wst-' + code + '">' + (r.data ? 'Guardado.' : '') + '</span></div>';
-    return h;
+    return h + rs;
   }
   function liveCircHead(p, bl, i) {
     var e = bl.ex[i];
