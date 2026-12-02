@@ -4258,7 +4258,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     if (a !== b) { er.textContent = 'As duas palavras-passe são diferentes.'; return; }
     if (!REC || !REC.tok) { er.textContent = 'O link expirou. Volta ao início e pede um novo.'; return; }
     $('#t-newgo').disabled = true;
-    fetch(SUPA.url + '/auth/v1/user', { method: 'PUT', headers: { apikey: SUPA.key, Authorization: 'Bearer ' + REC.tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: a }) })
+    fetch(SUPA.url + '/auth/v1/user', { method: 'PUT', headers: { apikey: SUPA.key, Authorization: 'Bearer ' + REC.tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: a, data: { must_change: false } }) })
       .then(function (r) {
         return r.text().then(function (t) {
           var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
@@ -4292,7 +4292,12 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var em = $('#t-email').value.trim(), pw = $('#t-pass').value;
     if (!em || !pw) { $('#t-err').textContent = 'Escreve o email e a palavra-passe.'; return; }
     $('#t-go').disabled = true; $('#t-err').textContent = '';
-    authReq({ email: em, password: pw }, 'password').then(function (j) { setTok(j); $('#t-pass').value = ''; return carregar(); })
+    authReq({ email: em, password: pw }, 'password').then(function (j) {
+        $('#t-pass').value = '';
+        var um = j && j.user && j.user.user_metadata;
+        if (um && um.must_change) { REC = { tok: j.access_token, forced: true }; recOn = true; showTrainer(false); return; }
+        setTok(j); return carregar();
+      })
       .catch(function (e) { $('#t-err').textContent = e && (e.status === 400 || e.status === 401 || e.status === 422) ? 'Email ou palavra-passe incorretos.' : netErr(e); })
       .then(function () { $('#t-go').disabled = false; });
   });
