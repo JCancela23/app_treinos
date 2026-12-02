@@ -563,7 +563,7 @@ html:not(.onl) #mac-btn{display:none !important}  /* Online training mantém o M
 table.ac{table-layout:fixed;min-width:0;width:100%;font-size:.8rem} table.ac th{font-size:.64rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 3px;border-bottom:1px solid var(--line)} table.ac td{padding:8px 3px;border-bottom:1px solid var(--line);white-space:normal;overflow:hidden} table.ac td:not(:first-child),table.ac th:not(:first-child){text-align:center}
 table.ac th:nth-child(1),table.ac td:nth-child(1){width:23%} table.ac th:nth-child(2),table.ac td:nth-child(2){width:26%} table.ac th:nth-child(3),table.ac td:nth-child(3),table.ac th:nth-child(4),table.ac td:nth-child(4){width:10%} table.ac th:nth-child(5),table.ac td:nth-child(5){width:31%}
 table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;padding:8px 2px} .ac-h i{width:11px;height:11px;border-radius:3px;border:1px solid var(--line);display:block} .ac-h i.on{background:var(--accent);border-color:var(--accent)}
-.mais-l{display:grid;gap:8px} .mais-l button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px;font-weight:700;text-align:left;font-size:.95rem}
+.mais-l{display:grid;gap:8px} .mais-l button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px;font-weight:700;text-align:left;font-size:.95rem;display:flex;align-items:center;justify-content:space-between;gap:10px} .mais-l button small{display:block;font-weight:400;opacity:.65;font-size:.78rem;margin-top:2px} .mais-l button i{font-style:normal;opacity:.5;font-size:1.3rem}
 #t-tabs{flex-wrap:nowrap;gap:4px} #t-tabs .chip{flex:0 0 auto;padding:6px 10px;font-size:.8rem} @media (max-width: 420px) { #t-tabs{gap:2px} #t-tabs .chip{flex:1 1 auto;padding:6px 4px;font-size:.72rem;text-align:center} table.ac td:nth-child(2){white-space:nowrap;font-size:.74rem} table.ac th{white-space:nowrap} }
 
 .resp-alert { background: #FFF7DC; border: 1px dashed #D9C477; border-radius: 12px; padding: 10px 12px; margin: 10px 0; color: #6B5600; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
@@ -4522,6 +4522,81 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       : { sufixo: m.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'modalidade', fn: function (a) { return a.grupo !== 'pt' && a.modalidade === m; } };
     liveExport(b, f);
   }
+
+  /* ---------- Acessos de leitura: quem vê o quê (Mais) ---------- */
+  var ACS = { rows: null, msg: '', open: false, novo: false };
+  var ACC_P = [['ver_treinos', 'Planos de treino'], ['ver_wellness', 'Wellness'], ['ver_pse', 'PSE e carga'], ['ver_testes', 'Testes e rankings'], ['ver_cargas', 'Cargas registadas'], ['ver_lesoes', 'Lesões e notas de dor'], ['editar_lesoes', 'Editar lesões']];
+  function accMods() { var m = {}; ((RAWD && RAWD.D.atletas) || []).forEach(function (a) { if (a.grupo !== 'pt' && a.modalidade) m[a.modalidade] = 1; }); return Object.keys(m).sort(); }
+  function accCarregar() {
+    return tGet('acessos_leitura', 'select=user_id,nome,modalidades,ver_treinos,ver_wellness,ver_cargas,ver_testes,ver_pse,ver_lesoes,editar_lesoes,ativo&order=nome,user_id').then(function (r) { ACS.rows = r || []; ACS.msg = ''; accRender(); })
+      .catch(function () { ACS.rows = ACS.rows || []; ACS.msg = 'Não foi possível carregar os acessos.'; accRender(); });
+  }
+  function accRender() {
+    var el = document.getElementById('t-acc'); if (!el) return;
+    el.hidden = !ACS.open; if (!ACS.open) return;
+    var mods = accMods(), h = '<p class="small" style="margin:6px 0">Só leitura. Cada pessoa vê apenas os atletas das modalidades marcadas. Pagamentos, peso corporal e planos de outras modalidades nunca aparecem.</p>';
+    if (ACS.msg) h += '<p class="small" role="status" style="font-weight:700">' + esc(ACS.msg) + '</p>';
+    (ACS.rows || []).forEach(function (o) {
+      h += '<div class="panel" style="margin:8px 0" data-acu="' + esc(o.user_id) + '"><b>' + esc(o.nome || 'Sem nome') + '</b> ' + (o.ativo === false ? '<span class="small">· desativado</span>' : '') +
+        '<p class="small" style="margin:8px 0 4px;font-weight:600">Modalidades</p><div class="chips">' +
+        mods.map(function (m) { return '<button type="button" class="chip" data-acc="mod" data-v="' + esc(m) + '" aria-pressed="' + ((o.modalidades || []).indexOf(m) >= 0) + '">' + esc(m) + '</button>'; }).join('') + '</div>' +
+        '<p class="small" style="margin:8px 0 4px;font-weight:600">Pode ver</p>' +
+        ACC_P.map(function (pm) { return '<label class="check"><input type="checkbox" data-acc="perm" data-v="' + pm[0] + '"' + (o[pm[0]] ? ' checked' : '') + '>' + pm[1] + '</label>'; }).join('') +
+        '<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-acc="ativo" aria-pressed="' + (o.ativo !== false) + '">' + (o.ativo === false ? 'Reativar acesso' : 'Desativar acesso') + '</button></div></div>';
+    });
+    if (!(ACS.rows || []).length) h += '<p class="small">Ainda ninguém tem acesso de leitura.</p>';
+    if (ACS.novo) {
+      h += '<div class="panel" style="margin:8px 0"><b>Adicionar pessoa</b><p class="small" style="margin:6px 0">A pessoa tem de ter conta criada (convite em Supabase → Authentication → Invite). Depois entras aqui o e-mail dela.</p>' +
+        '<div class="field"><label for="acc-nome">Nome</label><input class="dt" id="acc-nome" autocomplete="off" placeholder="ex.: Carlos"></div>' +
+        '<div class="field"><label for="acc-em">E-mail</label><input class="dt" id="acc-em" type="email" autocomplete="off" placeholder="nome@exemplo.pt"></div>' +
+        '<p class="small" style="margin:8px 0 4px;font-weight:600">Função (preenche as permissões)</p><div class="chips"><button type="button" class="chip" data-acc="fn" data-v="trein" aria-pressed="' + (ACS.fn !== 'fisio') + '">Treinador</button><button type="button" class="chip" data-acc="fn" data-v="fisio" aria-pressed="' + (ACS.fn === 'fisio') + '">Fisioterapeuta</button></div>' +
+        '<p class="small" style="margin:8px 0 4px;font-weight:600">Modalidade</p><div class="chips">' + mods.map(function (m) { return '<button type="button" class="chip" data-acc="nmod" data-v="' + esc(m) + '" aria-pressed="' + ((ACS.nm || []).indexOf(m) >= 0) + '">' + esc(m) + '</button>'; }).join('') + '</div>' +
+        '<div class="chips" style="margin-top:8px"><button type="button" class="primary" data-acc="criar" style="padding:10px 18px">Dar acesso</button><button type="button" class="chip" data-acc="cancelar">Cancelar</button></div></div>';
+    } else h += '<button type="button" data-acc="novo">+ Adicionar pessoa</button>';
+    el.innerHTML = h;
+  }
+  function accPatch(uid, body) {
+    return tReq('/rest/v1/acessos_leitura?user_id=eq.' + encodeURIComponent(uid), { method: 'PATCH', body: body, headers: { Prefer: 'return=minimal' } })
+      .then(function () { var o = (ACS.rows || []).filter(function (x) { return x.user_id === uid; })[0]; if (o) Object.keys(body).forEach(function (k) { o[k] = body[k]; }); ACS.msg = 'Guardado.'; accRender(); })
+      .catch(function (e) { ACS.msg = 'Não foi possível guardar. ' + (e && e.status ? 'Erro ' + e.status + '.' : 'Sem ligação.'); accRender(); });
+  }
+  function accClick(b) {
+    var a = b.getAttribute('data-acc'), v = b.getAttribute('data-v');
+    if (a === 'abrir') { ACS.open = !ACS.open; if (ACS.open) accCarregar(); else accRender(); return; }
+    if (a === 'novo') { ACS.novo = true; ACS.fn = 'trein'; ACS.nm = []; accRender(); return; }
+    if (a === 'cancelar') { ACS.novo = false; accRender(); return; }
+    if (a === 'fn') { ACS.nome = (document.getElementById('acc-nome') || {}).value; ACS.em = (document.getElementById('acc-em') || {}).value; ACS.fn = v; accRender(); document.getElementById('acc-nome').value = ACS.nome || ''; document.getElementById('acc-em').value = ACS.em || ''; return; }
+    if (a === 'nmod') { ACS.nome = (document.getElementById('acc-nome') || {}).value; ACS.em = (document.getElementById('acc-em') || {}).value; var i = ACS.nm.indexOf(v); if (i < 0) ACS.nm.push(v); else ACS.nm.splice(i, 1); accRender(); document.getElementById('acc-nome').value = ACS.nome || ''; document.getElementById('acc-em').value = ACS.em || ''; return; }
+    if (a === 'criar') {
+      var nome = (document.getElementById('acc-nome').value || '').trim(), em = (document.getElementById('acc-em').value || '').trim().toLowerCase();
+      if (!nome || !/^\S+@\S+\.\S+$/.test(em) || !ACS.nm.length) { ACS.msg = 'Preenche o nome, um e-mail válido e pelo menos uma modalidade.'; var n0 = nome, e0 = em; accRender(); document.getElementById('acc-nome').value = n0; document.getElementById('acc-em').value = e0; return; }
+      var fis = ACS.fn === 'fisio';
+      tReq('/rest/v1/rpc/acesso_adicionar', { method: 'POST', body: { p_email: em, p_nome: nome, p_modalidades: ACS.nm, p_ver_treinos: false, p_ver_wellness: true, p_ver_pse: true, p_ver_testes: !fis, p_ver_cargas: false, p_ver_lesoes: fis, p_editar_lesoes: false } })
+        .then(function (r) { ACS.novo = false; if (r && r.erro === 'sem_conta') { ACS.msg = 'Esse e-mail ainda não tem conta. Convida-o primeiro em Supabase → Authentication → Invite.'; accRender(); } else { ACS.msg = 'Acesso criado.'; return accCarregar(); } })
+        .catch(function (e) { ACS.msg = 'Não foi possível criar o acesso. ' + (e && e.status ? 'Erro ' + e.status + '.' : 'Sem ligação.'); accRender(); });
+      return;
+    }
+    var card = b.closest('[data-acu]'); if (!card) return; var uid = card.getAttribute('data-acu');
+    var o = (ACS.rows || []).filter(function (x) { return x.user_id === uid; })[0]; if (!o) return;
+    if (a === 'ativo') accPatch(uid, { ativo: o.ativo === false });
+    else if (a === 'mod') { var m = (o.modalidades || []).slice(), j = m.indexOf(v); if (j < 0) m.push(v); else m.splice(j, 1); if (!m.length) { ACS.msg = 'Tem de ficar pelo menos uma modalidade. Para tirar o acesso, desativa-o.'; accRender(); return; } accPatch(uid, { modalidades: m }); }
+  }
+  document.addEventListener('change', function (e) {
+    var c = e.target; if (!c || c.getAttribute('data-acc') !== 'perm') return;
+    var card = c.closest('[data-acu]'); if (!card) return; var body = {}; body[c.getAttribute('data-v')] = c.checked;
+    if (c.getAttribute('data-v') === 'editar_lesoes' && c.checked) body.ver_lesoes = true;
+    if (c.getAttribute('data-v') === 'ver_lesoes' && !c.checked) body.editar_lesoes = false;
+    accPatch(card.getAttribute('data-acu'), body);
+  });
+  function maisIr(v) {
+    var home = document.getElementById('mais-home'), sub = document.getElementById('mais-sub'), h = document.getElementById('mais-h'), ex = document.getElementById('t-expl'), ac = document.getElementById('t-acc');
+    if (!home || !sub) return;
+    home.hidden = v !== 'home'; sub.hidden = v === 'home';
+    ex.hidden = v !== 'exp'; ACS.open = v === 'acc'; ACS.novo = false; ACS.msg = '';
+    h.textContent = v === 'exp' ? 'Exportar dados' : v === 'acc' ? 'Acessos' : 'Mais';
+    if (v === 'exp') liveExpMontar();
+    if (v === 'acc') accCarregar(); else if (ac) ac.hidden = true;
+  }
   function liveExpMontar() {
     var el = document.getElementById('t-expl'); if (!el) return;
     var mods = {}; ((RAWD && RAWD.D.atletas) || []).forEach(function (a) { if (a.grupo !== 'pt' && a.modalidade) mods[a.modalidade] = 1; });
@@ -4545,7 +4620,12 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var sm = document.createElement('div'); sm.className = 'panel'; sm.id = 'p-semana'; sm.hidden = true;
     sm.innerHTML = '<header><div><p class="kicker">Semana corrente</p><h2>Quem preencheu</h2></div></header><div class="chips" id="sem-modo" role="group" aria-label="Esta semana"><button class="chip" data-sm2="preencheu" aria-pressed="true">Quem preencheu</button><button class="chip" data-sm2="acessos" aria-pressed="false">Acessos</button></div><div id="sem-out"></div><div id="ac-out" hidden></div>';
     var ms = document.createElement('div'); ms.className = 'panel'; ms.id = 'p-mais'; ms.hidden = true;
-    ms.innerHTML = '<header><div><p class="kicker">Mais</p><h2>Ferramentas</h2></div></header><div class="mais-l"><div id="t-expl" class="mais-l" style="display:grid;gap:8px"></div><button type="button" data-t2="eu">Eu (os meus treinos e dados)</button><button type="button" id="t-sair2">Sair</button></div>';
+    ms.innerHTML = '<header><div><p class="kicker">Mais</p><h2 id="mais-h">Mais</h2></div></header>' +
+      '<div class="mais-l" id="mais-home"><button type="button" data-mais="exp"><span>Exportar dados<small>Excel por modalidade ou cópia completa</small></span><i>›</i></button>' +
+      '<button type="button" data-mais="acc"><span>Acessos<small>Quem vê o quê, e adicionar pessoas</small></span><i>›</i></button>' +
+      '<button type="button" data-t2="eu"><span>Eu<small>Os meus treinos e dados</small></span><i>›</i></button>' +
+      '<button type="button" id="t-sair2"><span>Sair</span></button></div>' +
+      '<div id="mais-sub" hidden><button type="button" class="chip" data-mais="home" style="margin-bottom:10px">← Mais</button><div id="t-expl" class="mais-l" style="display:grid;gap:8px" hidden></div><div id="t-acc" hidden></div></div>';
     sm.addEventListener('click', function (e) {
       var b = e.target.closest('[data-sm2]'); if (b) { SEMM = b.getAttribute('data-sm2'); semModo(); return; }
       var f = e.target.closest('[data-acf]'); if (f) { ACF = f.getAttribute('data-acf'); acRender(); return; }
@@ -4553,6 +4633,8 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     });
     ms.addEventListener('click', function (e) {
       var xb = e.target.closest('[data-exp]'); if (xb) { liveExpBtn(xb); return; }
+      var mb = e.target.closest('[data-mais]'); if (mb) { maisIr(mb.getAttribute('data-mais')); window.scrollTo(0, 0); return; }
+      var ab = e.target.closest('[data-acc]'); if (ab) { accClick(ab); return; }
       var b = e.target.closest('[data-t2]'); if (b) { TAB = b.getAttribute('data-t2'); lsSet('alvo.tab', TAB); applyTab(); window.scrollTo(0, 0); return; }
       if (e.target.closest('#t-sair2')) $('#t-sair').click();
     });
@@ -4794,7 +4876,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     }
     if (TAB === 'semana' || (on && ONSUB === 'semana')) { renderSemana(); semModo(); }
     if (showDados && DSUB === 'p-hist') renderHist();
-    if (TAB === 'mais') liveExpMontar();
+    if (TAB === 'mais') maisIr('home');
   }
   /* ---------- Esta semana: quem preencheu (semana a semana, filtros, detalhe) ---------- */
   var SEMW = 0, SEMF = { m: '*', sel: {} }, SEMO = null, SEMMSG = '';
