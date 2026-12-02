@@ -2703,7 +2703,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     if (T === 'carga' && s.carga_kg != null) return pt(s.carga_kg) + ' kg' + (s.reps != null ? ' × ' + s.reps : '');
     if (T === 'vbt' && s.carga_kg != null) return pt(s.carga_kg) + ' kg' + (s.vbt_ms != null ? ' · ' + pt(s.vbt_ms) + ' m/s' : '');
     if (T === 'reps' && s.reps != null) return s.reps + ' reps';
-    if (T === 'tempo' && s.tempo_s != null) return s.tempo_s + ' s';
+    if (T === 'tempo' && s.tempo_s != null) return fmtT(s.tempo_s);
     if (T === 'cmj' && s.cmj_cm != null) return pt(s.cmj_cm) + ' cm';
     if (T === 'bj' && s.bj_cm != null) return pt(s.bj_cm) + ' cm';
     return undefined;
@@ -4650,7 +4650,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       [['semana', 'Esta semana'], ['dados', 'Atletas'], ['gestao', 'Planear'], ['online', 'Online'], ['mais', 'Mais']].map(function (t) { return '<button class="chip" data-t2="' + t[0] + '" aria-pressed="false">' + t[1] + '</button>'; }).join('') +
       '</div>';
     var sm = document.createElement('div'); sm.className = 'panel'; sm.id = 'p-semana'; sm.hidden = true;
-    sm.innerHTML = '<header><div><p class="kicker">Semana corrente</p><h2>Quem preencheu</h2></div></header><div class="chips" id="sem-modo" role="group" aria-label="Esta semana"><button class="chip" data-sm2="preencheu" aria-pressed="true">Quem preencheu</button><button class="chip" data-sm2="acessos" aria-pressed="false">Acessos</button></div><div id="sem-out"></div><div id="ac-out" hidden></div>';
+    sm.innerHTML = '<header><div><p class="kicker">Semana corrente</p><h2>Quem preencheu</h2></div></header><div class="chips" id="sem-modo" role="group" aria-label="Esta semana"><button class="chip" data-sm2="preencheu" aria-pressed="true">Quem preencheu</button><button class="chip" data-sm2="hoje" aria-pressed="false">Hoje</button><button class="chip" data-sm2="acessos" aria-pressed="false">Acessos</button></div><div id="sem-out"></div><div id="hj-out" hidden></div><div id="ac-out" hidden></div>';
     var ms = document.createElement('div'); ms.className = 'panel'; ms.id = 'p-mais'; ms.hidden = true;
     ms.innerHTML = '<header><div><p class="kicker">Mais</p><h2 id="mais-h">Mais</h2></div></header>' +
       '<div class="mais-l" id="mais-home"><button type="button" data-mais="exp"><span>Exportar dados<small>Excel por modalidade ou cópia completa</small></span><i>›</i></button>' +
@@ -4763,7 +4763,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   function histNum(x) { return x == null ? '' : String(x).replace('.', ','); }
   function histSerie(r, reg) {
     if (reg === 'carga' || reg === 'kg') return (r.carga_kg != null ? histNum(r.carga_kg) + ' kg' : '') + (r.reps != null ? ' × ' + r.reps : '') + (r.feito === false ? ' ✗ falhou' : r.feito === true ? ' ✓' : '');
-    if (reg === 'tempo') return r.tempo_s != null ? r.tempo_s + ' s' : '';
+    if (reg === 'tempo') return r.tempo_s != null ? fmtT(r.tempo_s) : '';
     if (reg === 'vbt') return (r.carga_kg != null ? histNum(r.carga_kg) + ' kg' : '') + (r.vbt_ms != null ? ' · ' + histNum(r.vbt_ms) + ' m/s' : '');
     if (reg === 'cmj') return r.cmj_cm != null ? histNum(r.cmj_cm) + ' cm' : '';
     if (reg === 'bj') return r.bj_cm != null ? histNum(r.bj_cm) + ' cm' : '';
@@ -4777,7 +4777,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var nav = '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="chip" style="width:auto" data-hw="prev" aria-label="Semana anterior">‹</button><b>Semana de ' + gFmt(mon) + ' a ' + gFmt(end) + '</b><button class="chip" style="width:auto" data-hw="next" aria-label="Semana seguinte">›</button><button class="chip" style="width:auto" data-hw="hoje">Esta semana</button></div>';
     out.innerHTML = nav + '<p class="note">A carregar…</p>';
     Promise.all([
-      tGet('treinos', 'atleta_id=eq.' + id + '&data=gte.' + mon + '&data=lte.' + end + '&select=id,atleta_id,data,nome,tipo,treino_blocos(bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s,descanso_s,descricao),treino_itens(id,bloco,ordem,series,reps,circuito,grupo,exercicios(nome,registo))&order=data&treino_itens.alt_de=is.null&treino_itens.order=ordem'),
+      tGet('treinos', 'atleta_id=eq.' + id + '&data=gte.' + mon + '&data=lte.' + end + '&select=id,atleta_id,data,nome,tipo,treino_blocos(bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s,descanso_s,descricao),treino_itens(id,bloco,ordem,series,reps,circuito,grupo,registo,papel,exercicios(nome,registo))&order=data&treino_itens.alt_de=is.null&treino_itens.order=ordem'),
       tGet('registos_serie', 'atleta_id=eq.' + id + '&data=gte.' + isoAdd(mon, -7) + '&data=lte.' + isoAdd(end, 7) + '&select=data,item_id,serie,carga_kg,reps,tempo_s,vbt_ms,cmj_cm,bj_cm,feito&order=serie'),
       tGet('sessoes', 'atleta_id=eq.' + id + '&data=gte.' + isoAdd(mon, -7) + '&select=treino_id,data,pse,minutos'),
       tGet('resultados_bloco', 'atleta_id=eq.' + id + '&select=treino_id,data,bloco,tempo_s,rondas,reps,completo,nota').catch(function () { return []; }),
@@ -4794,12 +4794,93 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
         var f = fal[t.id], sx = B.ses[t.id];
         var st = t.tipo === 'rest' ? 'Descanso' : t.tipo === 'agua' ? 'Água' : f ? 'Não treinaste (' + (f.motivo === 'lesao' ? 'lesão' : f.motivo || '') + ')' : feito ? 'Feito' + (sx ? ' · PSE ' + histNum(sx.pse) : '') : 'Sem registo';
         if (t.tipo === 'rest') continue;
-        h += gDayCard('<b>' + DIASL[i] + ' · ' + gFmt(iso) + '</b> · ' + esc(t.nome || 'Treino'), st, !!f, t.tipo === 'gym' ? pvDayHtml(t, B) : '<p class="small">' + esc(st) + '</p>');
+        h += gDayCard('<b>' + DIASL[i] + ' · ' + gFmt(iso) + '</b> · ' + esc(t.nome || 'Treino'), st, !!f, t.tipo === 'gym' ? (feito ? pvResumo(t, B) + '<details class="hdet"><summary>Ver série a série</summary>' + pvDayHtml(t, B) + '</details>' : pvDayHtml(t, B)) : '<p class="small">' + esc(st) + '</p>');
       }
       if (h === nav) h += '<p class="note">Sem treinos nesta semana.</p>';
       out.innerHTML = h;
     }).catch(function (e) { if (n === HIST_N) out.innerHTML = nav + '<p class="err">' + esc(netErr(e)) + '</p>'; });
   }
+
+
+  /* ---------- resumo por sessão (Histórico e Esta semana › Hoje) ---------- */
+  function fmtT(s) { s = Math.round(+s); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function regOf(it, ex) { return (it && it.registo && it.registo !== 'nenhum' ? it.registo : '') || (ex && ex.registo) || 'feito'; }
+  function resSets(rs, reg) {
+    var L = rs.slice().sort(function (p, q) { return p.serie - q.serie; });
+    var nz = function (k) { return L.filter(function (x) { return x[k] != null; }); };
+    var j = function (a, f) { return a.map(f).join(' · '); }, n;
+    if (reg === 'carga' || reg === 'kg') {
+      n = nz('carga_kg'); if (!n.length) return '';
+      var same = n.every(function (x) { return x.carga_kg === n[0].carga_kg; }), rr = n.every(function (x) { return x.reps === n[0].reps; }) && n[0].reps != null ? ' × ' + n[0].reps : '';
+      return same ? histNum(n[0].carga_kg) + ' kg' + rr + (n.length > 1 ? ' (' + n.length + ' séries)' : '') : j(n, function (x) { return histNum(x.carga_kg); }) + ' kg' + rr;
+    }
+    if (reg === 'vbt') {
+      n = nz('vbt_ms'); if (!n.length) return '';
+      var f = n[0], l = n[n.length - 1];
+      if (n.length === 1) return (f.carga_kg != null ? histNum(f.carga_kg) + ' kg · ' : '') + histNum(f.vbt_ms) + ' m/s';
+      return (f.carga_kg != null ? histNum(f.carga_kg) + '→' + histNum(l.carga_kg) + ' kg · ' : '') + histNum(f.vbt_ms) + '→' + histNum(l.vbt_ms) + ' m/s';
+    }
+    if (reg === 'tempo') { n = nz('tempo_s'); return n.length ? j(n, function (x) { return fmtT(x.tempo_s); }) : ''; }
+    if (reg === 'reps') { n = nz('reps'); return n.length ? j(n, function (x) { return x.reps; }) + ' reps' : ''; }
+    if (reg === 'bj') { n = nz('bj_cm'); return n.length ? histNum(Math.max.apply(null, n.map(function (x) { return x.bj_cm; }))) + ' cm' : ''; }
+    if (reg === 'cmj') { n = nz('cmj_cm'); return n.length ? histNum(Math.max.apply(null, n.map(function (x) { return x.cmj_cm; }))) + ' cm' : ''; }
+    return '';
+  }
+  function pvResumo(t, B) {
+    var h = '', sx = B && B.ses[t.id];
+    if (sx) h += '<div class="rsk"><span>PSE <b>' + esc(histNum(sx.pse)) + '</b></span>' + (sx.minutos ? '<span>' + sx.minutos + ' min</span><span>Carga <b>' + Math.round(sx.pse * sx.minutos) + ' UA</b></span>' : '') + '</div>';
+    else h += '<div class="rsk"><span class="rsw">sem PSE</span></div>';
+    GBL.forEach(function (b) {
+      var its = (t.treino_itens || []).filter(function (it) { return it.bloco === b[0]; }).sort(function (x, y) { return x.ordem - y.ordem; }), cfg = {}, o = '', feito = false;
+      (t.treino_blocos || []).forEach(function (c) { cfg[c.bloco] = c; });
+      its.forEach(function (it) {
+        var ex = Array.isArray(it.exercicios) ? it.exercicios[0] : it.exercicios, rg = B && B.reg[it.id];
+        if (!rg || !rg.length) return;
+        feito = true;
+        var v = resSets(rg, regOf(it, ex)); if (!v) return;
+        var lab = it.papel === 'buyin' ? 'Buy in · ' : it.papel === 'buyout' ? 'Buy out · ' : '';
+        o += '<div class="rsl"><span>' + esc(lab + (ex ? ex.nome : '?')) + '</span><span>' + esc(v) + '</span></div>';
+      });
+      Object.keys(cfg).filter(function (k) { return k === b[0] || k.indexOf(b[0] + '#') === 0; }).forEach(function (k) {
+        var c = cfg[k]; if (!c || ['fortime', 'amrap', 'emom', 'tabata'].indexOf(c.formato) < 0) return;
+        var x = B && B.res[t.id + '|' + k];
+        if (x) { feito = true; o += '<div class="rsl"><span>' + esc(c.nome || WFN[c.formato] || c.formato) + ' · resultado</span><span>' + esc(wodFmtRes({ formato: c.formato, completo: x.completo, tempo_s: x.tempo_s, rondas: x.rondas, reps: x.reps })) + '</span></div>'; }
+        else if (feito || sx) o += '<div class="rsl"><span>' + esc(c.nome || WFN[c.formato] || c.formato) + ' · resultado</span><span class="rsw">não registado</span></div>';
+      });
+      if (o) h += '<div class="rsb"><div class="rsh">' + esc(b[1]) + '</div>' + o + '</div>';
+    });
+    return h;
+  }
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '.rsk{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.rsk span{border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:.9em}.rsk b{color:var(--accent,#1a7f45)}.rsw{color:#b36b00}.rsb{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}.rsh{font-size:.8em;text-transform:uppercase;letter-spacing:.05em;opacity:.7;margin-bottom:3px}.rsl{display:flex;justify-content:space-between;gap:10px;font-size:.95em;padding:2px 0}.rsl span:last-child{font-variant-numeric:tabular-nums;text-align:right}details.hdet{margin-top:10px}details.hdet>summary{cursor:pointer;font-size:.9em;color:var(--accent,#1a7f45)}';
+    document.head.appendChild(st);
+  })();
+  /* Esta semana › Hoje: quem treinou, numa só lista */
+  var HJD = '', HJN = 0;
+  function hojeCarregar() {
+    var out = $('#hj-out'); if (!out) return;
+    var d = HJD || (HJD = localISO()), n = ++HJN, hj = localISO(), q = encodeURIComponent(d);
+    var nav = '<div class="chips"><button class="chip" data-hj="' + hj + '" aria-pressed="' + (d === hj) + '">Hoje</button><button class="chip" data-hj="' + isoAdd(hj, -1) + '" aria-pressed="' + (d === isoAdd(hj, -1)) + '">Ontem</button></div>';
+    out.innerHTML = nav + '<p class="note">A carregar…</p>';
+    Promise.all([
+      tGet('treinos', 'data=eq.' + q + '&select=id,atleta_id,data,nome,tipo,treino_blocos(bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s,descanso_s,descricao),treino_itens(id,bloco,ordem,series,reps,circuito,grupo,registo,papel,exercicios(nome,registo))&treino_itens.alt_de=is.null&treino_itens.order=ordem'),
+      tGet('registos_serie', 'data=eq.' + q + '&select=data,item_id,atleta_id,serie,carga_kg,reps,tempo_s,vbt_ms,cmj_cm,bj_cm,feito&order=serie'),
+      tGet('sessoes', 'data=eq.' + q + '&select=atleta_id,treino_id,data,pse,minutos'),
+      tGet('resultados_bloco', 'data=eq.' + q + '&select=atleta_id,treino_id,data,bloco,tempo_s,rondas,reps,completo,nota').catch(function () { return []; })
+    ]).then(function (r) {
+      if (n !== HJN) return;
+      var B = histBundle(r[1], r[3], r[2]), feitos = [], pend = [];
+      ATLETAS.filter(function (a) { return a.id && (!FMOD || a.m === FMOD); }).sort(function (x, y) { return x.n.localeCompare(y.n, 'pt'); }).forEach(function (a) {
+        var t = r[0].filter(function (x) { return x.atleta_id === a.id && x.tipo === 'gym'; })[0]; if (!t) return;
+        var fe = (t.treino_itens || []).some(function (it) { return B.reg[it.id] && B.reg[it.id].length; }) || !!B.ses[t.id];
+        if (fe) feitos.push('<div class="gbox" style="margin:8px 0"><div class="top" style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(a.n) + '</b><span class="small">' + esc(a.m || '') + '</span></div><p class="small" style="margin:2px 0">' + esc(t.nome || 'Treino') + '</p>' + pvResumo(t, B) + '</div>');
+        else pend.push(a.n);
+      });
+      out.innerHTML = nav + (feitos.length ? feitos.join('') : '<p class="note">Ainda ninguém registou treino neste dia.</p>') + (pend.length ? '<p class="small" style="margin-top:8px"><b>Ainda sem registo (' + pend.length + '):</b> ' + esc(pend.join(', ')) + '</p>' : '');
+    }).catch(function (e) { if (n === HJN) out.innerHTML = nav + '<p class="err">' + esc(netErr(e)) + '</p>'; });
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-hj]'); if (b) { HJD = b.getAttribute('data-hj'); hojeCarregar(); } });
 
   /* ---------- Acessos: entradas dos atletas na app (separador dentro de "Esta semana") ---------- */
   var ACC = null, ACINI = null, ACF = 'todos', ACO = '', ACMSG = '', SEMM = 'preencheu';
@@ -4853,10 +4934,11 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   }
   function semModo() {
     var a = $('#sem-out'), b = $('#ac-out'); if (!a || !b) return;
-    a.hidden = SEMM !== 'preencheu'; b.hidden = SEMM !== 'acessos';
+    a.hidden = SEMM !== 'preencheu'; b.hidden = SEMM !== 'acessos'; var hh = $('#hj-out'); if (hh) hh.hidden = SEMM !== 'hoje';
     document.querySelectorAll('#sem-modo [data-sm2]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-sm2') === SEMM)); });
-    var t = $('#p-semana > header h2'); if (t) t.textContent = SEMM === 'acessos' ? 'Acessos' : 'Quem preencheu';
+    var t = $('#p-semana > header h2'); if (t) t.textContent = SEMM === 'acessos' ? 'Acessos' : SEMM === 'hoje' ? 'Hoje' : 'Quem preencheu';
     if (SEMM === 'acessos') acCarregar();
+    if (SEMM === 'hoje') hojeCarregar();
   }
   function applyTab() {
     var nav = $('#t-nav'); if (nav) nav.hidden = false;
@@ -5570,7 +5652,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   function hfSerie(x, T) {
     if (T === 'carga' || T === 'kg') return (x.carga_kg != null ? pt(x.carga_kg) + ' kg' : '') + (x.reps != null ? ' × ' + x.reps : '') + (x.feito === false ? ' ✗ falhou' : x.feito === true ? ' ✓' : '');
     if (T === 'vbt') return (x.carga_kg != null ? pt(x.carga_kg) + ' kg' : '') + (x.vbt_ms != null ? ' · ' + pt(x.vbt_ms) + ' m/s' : '');
-    if (T === 'tempo') return x.tempo_s != null ? x.tempo_s + ' s' : '';
+    if (T === 'tempo') return x.tempo_s != null ? fmtT(x.tempo_s) : '';
     if (T === 'reps') return x.reps != null ? x.reps + ' reps' : '';
     if (T === 'cmj') return x.cmj_cm != null ? pt(x.cmj_cm) + ' cm' : '';
     if (T === 'bj') return x.bj_cm != null ? pt(x.bj_cm) + ' cm' : '';
@@ -6883,7 +6965,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       var cfg = {}; (t.treino_blocos || []).forEach(function (c) { cfg[c.bloco] = c; });
       var line = function (it, grp) {
         var ex = Array.isArray(it.exercicios) ? it.exercicios[0] : it.exercicios, rg = '';
-        if (B && B.reg[it.id]) { var tx = B.reg[it.id].slice().sort(function (p, q) { return p.serie - q.serie; }).map(function (x) { return histSerie(x, ex ? ex.registo : 'feito'); }).filter(Boolean).join(' · '); if (tx) rg = '<div class="hreg">✓ ' + esc(tx) + '</div>'; }
+        if (B && B.reg[it.id]) { var tx = B.reg[it.id].slice().sort(function (p, q) { return p.serie - q.serie; }).map(function (x) { return histSerie(x, regOf(it, ex)); }).filter(Boolean).join(' · '); if (tx) rg = '<div class="hreg">✓ ' + esc(tx) + '</div>'; }
         var info = grp ? (it.reps ? ' · ' + esc(it.reps) : '') : ' · ' + it.series + (it.reps ? ' × ' + esc(it.reps) : (it.grupo != null ? ' voltas' : ' séries')) + (it.descanso_s ? ' · descanso ' + it.descanso_s + '"' : '');
         return '<div class="small">' + (COD[it.id] ? gCodTag(COD[it.id]) : '• ') + esc(ex ? ex.nome : '?') + info + '</div>' + rg;
       };
