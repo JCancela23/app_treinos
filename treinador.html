@@ -7754,6 +7754,14 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     p.then(function () { VD.rows = null; VD.msg = 'Importação feita: ' + ins.length + ' novas e ' + upd.length + ' atualizadas.'; return gTesRefresh(); })
       .catch(function (e) { VD.msg = gFail(e); VD.bad = true; gRenderTes(); });
   }
+  /* peso do atleta vindo da VALD: o da avaliação mais recente até à data do teste (ou a mais próxima depois), usado automaticamente nos pull-ups */
+  function gPesoVald(aid, data) {
+    var L = (G.tes || []).filter(function (t) { return t.atleta_id === aid && t.origem === 'vald' && t.peso_kg != null && +t.peso_kg > 0; });
+    if (!L.length) return null;
+    var antes = L.filter(function (t) { return t.data <= data; }).sort(function (x, y) { return x.data < y.data ? 1 : -1; });
+    var dep = L.filter(function (t) { return t.data > data; }).sort(function (x, y) { return x.data < y.data ? -1 : 1; });
+    return +(antes[0] || dep[0]).peso_kg;
+  }
   function gRankCmHtml() {
     var NOMES = ['Broad jump', 'Med ball throw'], UN = {};
     (G.tes || []).forEach(function (x) { if (x.unidade === 'ms' && x.validado !== false && NOMES.indexOf(x.nome) < 0) NOMES.push(x.nome); });
@@ -7769,7 +7777,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     NOMES.forEach(function (nm) {
       var R = rows.filter(function (x) { return x.nome === nm; });
       if (!R.length) return;
-      var pw = function (x) { var e = x.extra || {}; return e.potencia_w != null ? +e.potencia_w : (x.peso_kg != null ? Math.round(+x.valor * 9.81 * +x.peso_kg) : null); };
+      var pw = function (x) { var e = x.extra || {}; return e.potencia_w != null ? +e.potencia_w : (function (kg) { return kg != null ? Math.round(+x.valor * 9.81 * kg) : null; })(x.peso_kg != null ? +x.peso_kg : gPesoVald(x.atleta_id, x.data)); };
       var usaW = UN[nm] === 'ms' && /^pull/i.test(nm) && R.some(function (x) { return pw(x) != null; }), modoW = usaW && VD.rkP === 'w';
       h += '<div class="gbox"><p class="kicker">Ranking ' + esc(nm) + ' (' + (modoW ? 'W' : UN[nm] === 'ms' ? 'm/s' : 'cm') + ')</p>' + (UN[nm] === 'ms' ? '<p class="small mv-leg">m/s = velocidade média (MV) da fase concêntrica' + (usaW ? ' · W ≈ peso × 9,81 × MV' : '') + '</p>' : '') + (usaW ? '<div class="chips" role="group" aria-label="Ordenar por">' + [['v', 'Velocidade (m/s)'], ['w', 'Potência (W)']].map(function (c) { return '<button class="chip" data-act="rk-pot" data-p="' + c[0] + '" aria-pressed="' + ((modoW ? 'w' : 'v') === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' : '') + '<p class="small">Resultado mais recente de cada atleta, só testes validados. Esbatido: mais de 45 dias antes do teste mais recente do grupo.</p><div class="chips" role="group" aria-label="Modalidade">' +
         mods.map(function (m) { return '<button class="chip" data-act="rk-mod" data-m="' + esc(m) + '" aria-pressed="' + (m === mm) + '">' + esc(m) + '</button>'; }).join('') + '</div>';
