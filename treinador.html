@@ -235,7 +235,8 @@ details > .frow, details > div { margin-top: 10px; }
 
 /* semana */
 .sw-nav{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.sw-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sw-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.sw-sum .k-r{background:var(--crit-soft)}.sw-sum .k-r b{color:var(--crit)}.sw-sum .k-g b{color:var(--ok,var(--accent))}
+.sw-c.nw{box-shadow:inset 0 0 0 1.5px var(--crit);background:transparent}.sw-c.w-r .sw-w,.sw-c.w-r .sw-u{color:var(--accent-fg)}.sw-w{display:block;font-style:normal;font-size:.68rem;font-weight:800}.sw-u{display:block;font-size:.62rem;font-weight:600;opacity:.85}.sp{display:inline-block;font-style:normal;border-radius:99px;padding:0 5px;font-size:.66rem;font-weight:800;line-height:1.25}.sp.g{background:var(--ok,var(--accent));color:var(--ok-fg,var(--accent-fg))}.sp.a{background:var(--warn);color:#1a1200}.sp.r{background:var(--crit);color:var(--accent-fg)}.sp.n{background:transparent;border:1px dashed var(--line);color:var(--muted);font-weight:600}.sw-lg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.72rem;color:var(--muted);margin-top:8px}.sw-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 .sw-sum div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
 .sw-sum b{display:block;font-family:var(--font-display);font-size:1.6rem;line-height:1}
 .sw-sum span{font-size:.68rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
@@ -244,8 +245,8 @@ details > .frow, details > div { margin-top: 10px; }
 .sw-n{display:grid;text-align:left;background:none;border:0;padding:4px 0;font-size:.82rem;line-height:1.15;min-width:0}
 .sw-n b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sw-n small{color:var(--muted);font-size:.68rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sw-c{border-radius:7px;background:var(--bg);text-align:center;padding:4px 0;font-size:.68rem;font-weight:700;line-height:1.1;min-height:36px;display:grid;align-content:center;justify-items:center;gap:2px}
-.sw-c.fut{opacity:.35}.sw-c.hoje{outline:2px solid var(--accent)}
+.sw-c{border-radius:7px;background:var(--bg);text-align:center;padding:4px 0;font-size:.68rem;font-weight:700;line-height:1.1;min-height:54px;display:grid;align-content:center;justify-items:center;gap:2px}
+.sw-c.w-g{background:var(--ok-soft,var(--accent-soft))}.sw-c.w-a{background:var(--warn-soft)}.sw-c.w-r{background:var(--crit)}.sw-c.fut{opacity:.35}.sw-c.hoje{outline:2px solid var(--accent)}
 .sw-d{display:block;width:7px;height:7px;border-radius:50%}.sw-d.ok{background:var(--accent)}.sw-d.no{border:1.5px solid var(--crit)}
 .sw-t{font-family:var(--font-display);font-weight:700;text-align:right;align-self:center;font-size:.95rem}
 .sw-det{display:grid;gap:6px;background:var(--bg);border-radius:10px;padding:10px;margin:2px 0 8px}
@@ -584,6 +585,53 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
 .nbadge { background: var(--crit); color: #fff; border-radius: 99px; font-size: 11px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; margin-left: 6px; padding: 0 5px; font-weight: 700; }
 .nmine { background: #F3F5F2; border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
 .nitem { border-top: 1px solid var(--line); padding: 10px 0; }
+
+/* ===== Treinador: aspeto novo (azul-petróleo, barra em baixo, separadores sublinhados) ===== */
+body:has(#view-treinador:not([hidden])) {
+  --accent: #0089A0; --accent-fg: #FFFFFF; --accent-soft: #E3F3F6; --bg: #F2F5F6; --fg: #12222B; --muted: #5F727C; --line: #D9E0E3; --axis: #B9C6CB;
+  --ok: #1F8A5B; --ok-fg: #FFFFFF; --ok-soft: #E2F3EA; --warn: #9A6B00; --warn-soft: #FBF0D2; --crit: #C0392B; --crit-soft: #F8E3E0;
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body:has(#view-treinador:not([hidden])) {
+    --accent: #4FC3D6; --accent-fg: #06222A; --accent-soft: #0F3038; --bg: #0B1215; --surface: #121C20; --fg: #EAF2F4; --muted: #8FA3AA; --line: #223238; --axis: #3A4D54;
+    --ok: #3FCB77; --ok-fg: #06110A; --ok-soft: #13301E; --warn: #E5A445; --warn-soft: #34260F; --crit: #F28B83; --crit-soft: #3A1815;
+  }
+}
+:root[data-theme="dark"] body:has(#view-treinador:not([hidden])) {
+  --accent: #4FC3D6; --accent-fg: #06222A; --accent-soft: #0F3038; --bg: #0B1215; --surface: #121C20; --fg: #EAF2F4; --muted: #8FA3AA; --line: #223238; --axis: #3A4D54;
+  --ok: #3FCB77; --ok-fg: #06110A; --ok-soft: #13301E; --warn: #E5A445; --warn-soft: #34260F; --crit: #F28B83; --crit-soft: #3A1815;
+}
+body:has(#view-treinador:not([hidden])) .w-g { background: var(--ok-soft); }
+body:has(#view-treinador:not([hidden])) #view-treinador h2 { font-size: 1.15rem; letter-spacing: -.2px; line-height: 1.2; }
+body:has(#view-treinador:not([hidden])) #view-treinador .kicker { text-transform: none; letter-spacing: 0; font-size: .78rem; font-weight: 600; }
+#t-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; border-radius: 0; border: 0; border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 0; flex-direction: row; }
+#t-nav .chips { flex-wrap: nowrap; gap: 0; width: 100%; max-width: 640px; margin: 0 auto; }
+#t-nav .chip { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; border-radius: 10px; padding: 6px 2px; font-size: .72rem; font-weight: 600; color: var(--muted); }
+#t-nav .chip[aria-pressed="true"] { background: none; color: var(--accent); border: 0; }
+#t-nav .chip[aria-pressed="true"] svg { stroke-width: 2.3; }
+#d-nav, #o-nav { padding: 0 8px; }
+#d-tabs, #o-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 2px; scrollbar-width: none; }
+#d-tabs .chip, #o-tabs .chip { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 11px 12px; color: var(--muted); white-space: nowrap; flex: none; }
+#d-tabs .chip[aria-pressed="true"], #o-tabs .chip[aria-pressed="true"] { background: none; color: var(--accent); border-bottom-color: var(--accent); }
+.eq-seg button[aria-pressed="true"] { color: var(--accent); }
+
+body:has(#view-treinador:not([hidden])) .wrap > .top, body:has(#view-treinador:not([hidden])) #tabs { display: none; }
+body:has(#view-treinador:not([hidden])) #mods { display: none; }
+#t-top { position: sticky; top: 0; z-index: 35; background: var(--surface); border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 8px 16px; display: flex; align-items: center; gap: 10px; }
+#t-top .lg { font-weight: 800; font-size: 1.15rem; letter-spacing: -.5px; color: var(--fg); }
+#t-top .lg i { font-style: normal; color: var(--accent); }
+#t-top .eq-seg { flex: 1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#t-top .eq-seg button { white-space: nowrap; padding: 7px 10px; flex: 1 1 auto; }
+.eq-row { cursor: pointer; }
+.eq-row:hover td { background: var(--bg); }
+
+body:has(#view-treinador:not([hidden])) #view-treinador .panel:has(#t-date) { display: none; }
+body:has(#view-treinador:not([hidden])) #filtros > header { display: none; }
+body:has(#view-treinador:not([hidden])) #filtros .field:has(#f-atleta) { display: none; }
+#d-nome { margin: 8px 0 0; font-weight: 800; font-size: 1.15rem; letter-spacing: -.2px; }
+body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.5rem; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -4519,8 +4567,8 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   $('#op-next').addEventListener('click', function () { OP.sem = isoAdd(OP.sem || localISO(), 7); $('#op-sem').value = OP.sem; opRender(); });
   $('#f-atleta').addEventListener('change', function () { if (OBS) opRender(); });
   /* ---------- separadores do treinador + quem preencheu esta semana ---------- */
-  var DSUB = lsGet('alvo.dsub') || 'resumo';
-  var DGRP = [['resumo', 'Resumo', ['resumo']], ['bem', 'Bem-estar e carga', ['p-hooper', 'p-pse', 'p-carga', 'p-acwr', 'p-comp']], ['forca', 'Força e testes', ['p-ton', 'p-pad', 'p-ex', 'p-met', 'p-core']], ['cal', 'Calendário e notas', ['p-cal', 'p-notas', 'p-wod']], ['p-hist', 'Histórico', ['p-hist']], ['p-rep', 'Relatório', ['p-rep']]];
+  var DSUB = lsGet('alvo.dsub2') || 'equipa';
+  var DGRP = [['equipa', 'Equipa', ['p-equipa']], ['resumo', 'Estado', ['resumo']], ['bem', 'Carga e bem-estar', ['p-hooper', 'p-pse', 'p-carga', 'p-acwr', 'p-comp']], ['forca', 'Força e testes', ['p-ton', 'p-pad', 'p-ex', 'p-met', 'p-core']], ['cal', 'Notas e lesões', ['p-cal', 'p-notas', 'p-wod']], ['p-hist', 'Histórico', ['p-hist']], ['p-rep', 'Relatório', ['p-rep']]];
   var DSECS = DGRP.map(function (g) { return [g[0], g[1]]; });
   function dgHas(k, id) { return DGRP.some(function (g) { return g[0] === k && g[2].indexOf(id) >= 0; }); }
   var TAB = lsGet('alvo.tab') || 'semana';
@@ -4647,7 +4695,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     document.head.appendChild(st);
     var nav = document.createElement('div'); nav.className = 'panel'; nav.id = 't-nav'; nav.hidden = true;
     nav.innerHTML = '<div class="chips" id="t-tabs" role="group" aria-label="Secções">' +
-      [['semana', 'Esta semana'], ['dados', 'Atletas'], ['gestao', 'Planear'], ['online', 'Online'], ['mais', 'Mais']].map(function (t) { return '<button class="chip" data-t2="' + t[0] + '" aria-pressed="false">' + t[1] + '</button>'; }).join('') +
+      [['semana', 'Esta semana'], ['dados', 'Atletas'], ['gestao', 'Planear'], ['mais', 'Mais']].map(function (t) { return '<button class="chip" data-t2="' + t[0] + '" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ({ semana: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', dados: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.4-3.4 3-5.2 6-5.2s5.6 1.8 6 5.2"/><path d="M16 5.6a3 3 0 0 1 0 5.8M18 14.2c1.8.6 3 2.2 3.2 4.8"/>', gestao: '<path d="M5 6h14M5 12h14M5 18h9"/>', mais: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>' })[t[0]] + '</svg><span>' + t[1] + '</span></button>'; }).join('') +
       '</div>';
     var sm = document.createElement('div'); sm.className = 'panel'; sm.id = 'p-semana'; sm.hidden = true;
     sm.innerHTML = '<header><div><p class="kicker">Semana corrente</p><h2>Quem preencheu</h2></div></header><div class="chips" id="sem-modo" role="group" aria-label="Esta semana"><button class="chip" data-sm2="preencheu" aria-pressed="true">Quem preencheu</button><button class="chip" data-sm2="hoje" aria-pressed="false">Hoje</button><button class="chip" data-sm2="acessos" aria-pressed="false">Acessos</button></div><div id="sem-out"></div><div id="hj-out" hidden></div><div id="ac-out" hidden></div>';
@@ -4670,6 +4718,12 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       var b = e.target.closest('[data-t2]'); if (b) { TAB = b.getAttribute('data-t2'); lsSet('alvo.tab', TAB); applyTab(); window.scrollTo(0, 0); return; }
       if (e.target.closest('#t-sair2')) $('#t-sair').click();
     });
+    var tt = document.createElement('div'); tt.id = 't-top'; tt.hidden = true; v.insertBefore(tt, v.firstChild);
+    tt.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-eqm]'); if (!b) return; var x = b.getAttribute('data-eqm');
+      if (x === '__online') { TAB = 'online'; lsSet('alvo.tab', TAB); applyTab(); window.scrollTo(0, 0); return; }
+      eqSetMod(x); if (TAB === 'online' || TAB === 'eu') { TAB = 'dados'; lsSet('alvo.tab', TAB); DSUB = 'equipa'; } applyTab(); window.scrollTo(0, 0);
+    });
     v.insertBefore(nav, ref); v.insertBefore(sm, ref); v.insertBefore(ms, ref);
     var on = document.createElement('div'); on.className = 'panel'; on.id = 'o-nav'; on.hidden = true;
     on.innerHTML = '<p class="kicker">Online training</p><div class="chips" id="o-tabs" role="group" aria-label="Online training"></div>';
@@ -4679,11 +4733,11 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       if (b) { ONSUB = b.getAttribute('data-o2'); lsSet('alvo.osub', ONSUB); applyTab(); }
     });
     var dn = document.createElement('div'); dn.className = 'panel'; dn.id = 'd-nav'; dn.hidden = true;
-    dn.innerHTML = '<div class="chips" id="d-tabs" role="group" aria-label="Dados"></div>';
+    dn.innerHTML = '<p id="d-nome"></p><div class="chips" id="d-tabs" role="group" aria-label="Dados"></div>';
     v.insertBefore(dn, ref);
     dn.addEventListener('click', function (e) {
       var b = e.target.closest('[data-d2]');
-      if (b) { DSUB = b.getAttribute('data-d2'); lsSet('alvo.dsub', DSUB); applyTab(); }
+      if (b) { DSUB = b.getAttribute('data-d2'); lsSet('alvo.dsub2', DSUB); applyTab(); }
     });
     nav.addEventListener('click', function (e) {
       var b = e.target.closest('[data-t2]');
@@ -4691,6 +4745,124 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       if (e.target.closest('#t-sair2')) $('#t-sair').click();
     });
   })();
+
+  /* ---------- Equipa: veredicto da semana, tira de 8 semanas, estado dos atletas, rankings por género ---------- */
+  var EQ = { m: '', w: null, tes: null, tk: '' };
+  (function () {
+    var v = $('#view-treinador'), ref = $('#g-panel'); if (!v || !ref) return;
+    var st = document.createElement('style');
+    st.textContent = '.eq-seg{display:flex;gap:4px;flex-wrap:wrap;background:var(--bg);border-radius:12px;padding:4px}.eq-seg button{flex:1 1 auto;border:0;background:transparent;border-radius:9px;padding:8px 10px;font-weight:700;font-size:.85rem;color:var(--muted)}.eq-seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 0 0 1px var(--line)}' +
+      '.eq-v{display:grid;gap:10px}.eq-big{font-family:var(--font-display);font-size:2rem;font-weight:700;line-height:1}.eq-tag{display:inline-block;border-radius:99px;padding:3px 10px;font-size:.78rem;font-weight:800}.eq-tag.g{background:var(--ok-soft,var(--accent-soft));color:var(--ok,var(--accent))}.eq-tag.a{background:var(--warn-soft);color:var(--warn)}.eq-tag.n{background:var(--bg);color:var(--muted)}' +
+      '.eq-st{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.eq-st button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 0;display:grid;justify-items:center;gap:3px;font-size:.62rem;font-weight:700;color:var(--muted)}.eq-st button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--fg)}.eq-st i{display:block;width:12px;background:var(--accent);border-radius:2px 2px 0 0;min-height:2px}.eq-st .bar{display:flex;align-items:flex-end;height:44px}.eq-st em{font-style:normal;font-size:.58rem}' +
+      '.eq-c{display:inline-block;border-radius:99px;padding:1px 8px;font-weight:800;font-size:.78rem}.eq-c.g{background:var(--ok-soft,var(--accent-soft));color:var(--ok,var(--accent))}.eq-c.a{background:var(--warn-soft);color:var(--warn)}.eq-c.r{background:var(--crit);color:var(--accent-fg)}.eq-c.n{background:var(--bg);color:var(--muted)}' +
+      '.eq-mb{display:inline-flex;align-items:flex-end;gap:1px;height:18px}.eq-mb i{display:block;width:4px;border-radius:1px;background:var(--line)}.eq-mb i.g{background:var(--ok,var(--accent))}.eq-mb i.a{background:var(--warn)}.eq-mb i.r{background:var(--crit)}' +
+      '.eq-t{width:100%;border-collapse:collapse;font-size:.85rem}.eq-t th{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:4px 8px 4px 0;white-space:nowrap}.eq-t td{padding:8px 8px 8px 0;border-top:1px solid var(--line);white-space:nowrap;vertical-align:middle}.eq-up{color:var(--ok,var(--accent));font-weight:700}.eq-dn{color:var(--crit);font-weight:700}' +
+      '.eq-rk{display:grid;grid-template-columns:minmax(70px,1fr) 2fr auto auto;gap:8px;align-items:center;font-size:.85rem;padding:3px 0}.eq-rk i{display:block;height:8px;border-radius:99px;background:var(--accent)}.eq-rk .tr{background:var(--bg);border-radius:99px}';
+    document.head.appendChild(st);
+    var p = document.createElement('div'); p.className = 'panel'; p.id = 'p-equipa'; p.hidden = true; v.insertBefore(p, ref);
+    p.addEventListener('click', function (e) {
+      var m = e.target.closest('[data-eqm]'); if (m) { var x = m.getAttribute('data-eqm'); if (x === '__online') { TAB = 'online'; lsSet('alvo.tab', TAB); applyTab(); window.scrollTo(0, 0); return; } EQ.m = x; EQ.w = null; EQ.tk = ''; equipaRender(); return; }
+      var ra = e.target.closest('[data-eqa]'); if (ra) { var fa = $('#f-atleta'); if (fa) { fa.value = ra.getAttribute('data-eqa'); fa.dispatchEvent(new Event('change', { bubbles: true })); } DSUB = 'resumo'; lsSet('alvo.dsub2', DSUB); applyTab(); window.scrollTo(0, 0); return; }
+      var w = e.target.closest('[data-eqw]'); if (w) { EQ.w = +w.getAttribute('data-eqw'); equipaRender(); return; }
+    });
+    p.addEventListener('change', function (e) { if (e.target.id === 'eq-tes') { EQ.tk = e.target.value; equipaRender(); } });
+  })();
+  function eqMods() {
+    var ms = []; ((RAWD && RAWD.D.atletas) || []).forEach(function (a) { if (a.ativo !== false && scopeDe(a) === 'main' && a.modalidade && ms.indexOf(a.modalidade) < 0) ms.push(a.modalidade); });
+    var PO = ['Natação', 'Triatlo', 'Kickboxing']; ms.sort(function (x, y) { var i = PO.indexOf(x), j = PO.indexOf(y); if (i < 0) i = 9; if (j < 0) j = 9; return i - j || String(x).localeCompare(String(y), 'pt'); });
+    return ms;
+  }
+  function eqSetMod(m) {
+    EQ.m = m; EQ.w = null; EQ.tk = ''; SEMF.m = m; SEMF.sel = {};
+    var b = document.querySelector('#mods [data-fm="' + m + '"]'); if (b) b.click();
+  }
+  function topRender() {
+    var t = $('#t-top'); if (!t) return;
+    var ms = eqMods(), on = TAB === 'online';
+    if (!on && ms.indexOf(EQ.m) < 0) EQ.m = ms[0] || '';
+    if (!on && !EQ.sync && EQ.m) { EQ.sync = 1; eqSetMod(EQ.m); }
+    t.hidden = false;
+    t.innerHTML = '<span class="lg">1<i>%</i></span><div class="eq-seg" role="group" aria-label="Modalidade">' + ms.map(function (m) { return '<button type="button" data-eqm="' + esc(m) + '" aria-pressed="' + (!on && m === EQ.m) + '">' + esc(m) + '</button>'; }).join('') + '<button type="button" data-eqm="__online" aria-pressed="' + on + '">Online</button></div>';
+  }
+  function eqNum(x) { return String(Math.round(x * 10) / 10).replace('.', ','); }
+  function eqWk(a, k) { var t = 0, ua = 0; for (var i = k; i < k + 7; i++) { var r = a.rec[i]; if (!r) continue; t += r.ton || 0; (r.ses || []).forEach(function (s) { ua += s.ua || 0; }); } return { t: t, ua: ua }; }
+  function eqCls(wv) { return wv == null ? 'n' : wv <= 8.5 ? 'g' : wv < 14 ? 'a' : 'r'; }
+  function eqSym(wv) { return wv == null ? '○' : wv <= 8.5 ? '●' : wv < 14 ? '▲' : '■'; }
+  function eqTesVal(x) {
+    var v = +x.valor;
+    if (x.unidade === 'tempo') { var h = Math.floor(v / 3600), m = Math.floor((v % 3600) / 60), sg = Math.round((v - h * 3600 - m * 60) * 10) / 10; return (h ? h + ':' + (m < 10 ? '0' : '') + m : m) + ':' + (sg < 10 ? '0' : '') + String(sg).replace('.', ','); }
+    return String(Math.round(v * 100) / 100).replace('.', ',');
+  }
+  function equipaTestes() {
+    if (EQ.tes) return;
+    EQ.tes = [];
+    tGet('testes', 'select=atleta_id,data,nome,valor,unidade,melhor,validado&order=data,id').catch(function () { return []; }).then(function (r) { EQ.tes = r || []; if (TAB === 'dados' && DSUB === 'equipa') equipaRender(); });
+  }
+  function equipaRender() {
+    var p = $('#p-equipa'); if (!p) return;
+    var all = ATLETAS.filter(function (a) { return a.id; }), ms = [];
+    all.forEach(function (a) { if (ms.indexOf(a.m) < 0) ms.push(a.m); }); var PO = ['Natação', 'Triatlo', 'Kickboxing']; ms.sort(function (x, y) { var i = PO.indexOf(x), j = PO.indexOf(y); if (i < 0) i = 9; if (j < 0) j = 9; return i - j || String(x).localeCompare(String(y), 'pt'); });
+    if (ms.indexOf(EQ.m) < 0) EQ.m = ms[0] || '';
+    var seg = '';
+    var L = all.filter(function (a) { return a.m === EQ.m; });
+    if (!L.length) { p.innerHTML = seg + '<p class="note">Sem atletas nesta modalidade.</p>'; return; }
+    var cur = TODAY_I - dow(TODAY_I), weeks = []; for (var q = 7; q >= 0; q--) weeks.push(cur - 7 * q);
+    if (EQ.w == null || weeks.indexOf(EQ.w) < 0) EQ.w = cur - 7;
+    var tot = weeks.map(function (k) { var t = 0; L.forEach(function (a) { t += eqWk(a, k).t; }); return t; });
+    function base(k) { var s = 0, n = 0; for (var m = 1; m <= 4; m++) { var t = 0; L.forEach(function (a) { t += eqWk(a, k - 7 * m).t; }); if (t > 0) { s += t; n++; } } return n >= 2 ? s / n : null; }
+    function estado(k, t) { var b = base(k); if (b == null || !t) return { s: 'n', l: '–', b: b }; var d = (t - b) / b; return { s: d <= -0.2 ? 'dec' : d >= 0.2 ? 'alta' : 'norm', l: d <= -0.2 ? 'Descarga' : d >= 0.2 ? 'Alta' : 'Normal', b: b, d: d }; }
+    var wi = weeks.indexOf(EQ.w), tw = tot[wi], es = estado(EQ.w, tw), emCurso = EQ.w === cur;
+    var verd = '<div class="eq-v"><div><span class="eq-tag ' + (es.s === 'dec' ? 'g' : es.s === 'alta' ? 'a' : 'n') + '">' + (es.s === 'dec' ? '▼ Semana de descarga' : es.s === 'alta' ? '▲ Semana alta' : es.s === 'norm' ? '● Semana normal' : '○ Sem base de comparação') + '</span></div>' +
+      '<div><span class="eq-big">' + eqNum(tw / 1000) + ' t</span><p class="small" style="margin:2px 0 0">tonelagem' + (es.d != null ? ' · ' + (es.d > 0 ? '+' : '') + Math.round(es.d * 100) + ' % vs média das 4 semanas anteriores (' + eqNum(es.b / 1000) + ' t)' : '') + (emCurso ? ' · semana em curso (parcial)' : '') + '</p></div>' +
+      '<p class="small" style="margin:0">Descarga = tonelagem mais de 20 % abaixo da média das 4 semanas anteriores; alta = mais de 20 % acima. Impactos e saltos ainda não são registados na app, por isso o veredicto usa só a tonelagem.</p></div>';
+    var mx = Math.max.apply(null, tot.concat([1]));
+    var strip = '<div class="eq-st">' + weeks.map(function (k, i) { var e = estado(k, tot[i]); return '<button type="button" data-eqw="' + k + '" aria-pressed="' + (k === EQ.w) + '" aria-label="Semana de ' + fmtD(toISO(k)) + '"><span>' + fmtD(toISO(k)) + '</span><span class="bar"><i style="height:' + Math.round(40 * tot[i] / mx) + 'px"></i></span><em>' + (k === cur ? 'em curso' : e.s === 'n' ? '–' : e.l) + '</em></button>'; }).join('') + '</div><p class="small" style="margin:0">Tonelagem da equipa nas últimas 8 semanas. Toca numa semana para ver o estado dessa semana.</p>';
+    var rows = L.map(function (a) {
+      var r = a.rec[TODAY_I], wv = r && r.w && r.w.length ? sum(r.w) : null, bars = '';
+      for (var i = TODAY_I - 13; i <= TODAY_I; i++) { var rr = a.rec[i], x = rr && rr.w && rr.w.length ? sum(rr.w) : null; bars += '<i class="' + (x == null ? '' : eqCls(x)) + '" style="height:' + (x == null ? 3 : Math.round(4 + 14 * (x - 4) / 16)) + 'px"></i>'; }
+      var pse = null; for (var j = TODAY_I; j >= TODAY_I - 14 && pse == null; j--) { var q2 = a.rec[j]; if (q2 && q2.ses && q2.ses.length) { var s = 0; q2.ses.forEach(function (z) { s += z.pse || 0; }); pse = s / q2.ses.length; } }
+      var ua = eqWk(a, EQ.w).ua, bs = 0, bn = 0; for (var m = 1; m <= 4; m++) { var u = eqWk(a, EQ.w - 7 * m).ua; if (u > 0) { bs += u; bn++; } }
+      var dl = bn >= 2 && ua ? Math.round(100 * (ua - bs / bn) / (bs / bn)) : null;
+      var ac = acwrCalc(a, TODAY_I).ult, av = ac && ac.acwr != null ? ac.acwr : null, al = [];
+      if (!a.pres && wv != null && wv >= 14) al.push('<span class="eq-c r">■ Bem-estar</span>');
+      if (av != null && av > 1.5) al.push('<span class="eq-c a">▲ ACWR alto</span>'); else if (av != null && av < 0.8) al.push('<span class="eq-c a">▲ ACWR baixo</span>');
+      for (var d = TODAY_I - 6; d <= TODAY_I; d++) if (a.rec[d] && a.rec[d].falta === 'lesao') { al.push('<span class="eq-c r">■ Lesão</span>'); break; }
+      return '<tr class="eq-row" data-eqa="' + ATLETAS.indexOf(a) + '" tabindex="0"><td><b>' + esc(a.n) + '</b></td><td>' + (a.pres ? '<span class="small">–</span>' : '<span class="eq-c ' + eqCls(wv) + '">' + eqSym(wv) + ' ' + (wv == null ? '–' : wv) + '</span>') + '</td><td>' + (a.pres ? '' : '<span class="eq-mb">' + bars + '</span>') + '</td><td>' + (pse == null ? '–' : '<b>' + eqNum(pse) + '</b>/10') + '</td><td>' + ua + (dl == null ? '' : ' <span class="' + (dl > 0 ? 'eq-up' : 'eq-dn') + '">' + (dl > 0 ? '+' : '') + dl + ' %</span>') + '</td><td>' + (av == null ? '–' : acwrFmt(av)) + '</td><td>' + (al.join(' ') || '–') + '</td></tr>';
+    }).join('');
+    var tab = '<div style="overflow:auto"><table class="eq-t"><thead><tr><th>Atleta</th><th>Hoje</th><th>14 dias</th><th>PSE</th><th>UA semana</th><th>ACWR</th><th>Alertas</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="small" style="margin:0">Hoje e 14 dias: índice de wellness (4 a 20, menor é melhor): ● até 8, ▲ 9 a 13, ■ 14 ou mais. UA da semana comparada com a média das 4 anteriores.</p>';
+    /* rankings por género */
+    equipaTestes();
+    var rk = '';
+    if (EQ.tes && EQ.tes.length) {
+      var ids = {}; L.forEach(function (a) { if (!a.pres) ids[a.id] = a; });
+      var ops = {}; EQ.tes.forEach(function (t) { if (ids[t.atleta_id] && t.validado !== false) { var k = t.nome + '|' + t.unidade; ops[k] = (ops[k] || 0) + 1; } });
+      var ks = Object.keys(ops).sort(function (x, y) { return ops[y] - ops[x]; });
+      if (ks.length) {
+        if (ks.indexOf(EQ.tk) < 0) EQ.tk = ks[0];
+        var nm = EQ.tk.split('|')[0], un = EQ.tk.split('|')[1];
+        rk = '<p class="kicker" style="margin:0">Ranking</p><select class="sel" id="eq-tes" aria-label="Teste">' + ks.map(function (k) { return '<option value="' + esc(k) + '"' + (k === EQ.tk ? ' selected' : '') + '>' + esc(k.split('|')[0]) + (k.split('|')[1] && k.split('|')[1] !== 'tempo' ? ' (' + esc(k.split('|')[1]) + ')' : '') + '</option>'; }).join('') + '</select>';
+        [['F', 'Feminino'], ['M', 'Masculino']].forEach(function (g) {
+          var last = {}, prev = {};
+          EQ.tes.forEach(function (t) { var a = ids[t.atleta_id]; if (!a || t.nome !== nm || t.unidade !== un || t.validado === false) return; var ga = (G.all || []).filter(function (z) { return z.id === a.id; })[0]; if (!ga || ga.genero !== g[0]) return; if (!last[a.id] || t.data >= last[a.id].data) { if (last[a.id] && t.data > last[a.id].data) prev[a.id] = last[a.id]; last[a.id] = t; } });
+          var R = Object.keys(last).map(function (k) { return { a: ids[k], t: last[k], p: prev[k] }; });
+          var menos = R.length && R[0].t.melhor === 'menos';
+          R.sort(function (x, y) { return menos ? +x.t.valor - +y.t.valor : +y.t.valor - +x.t.valor; });
+          rk += '<p class="kicker" style="margin:8px 0 2px">' + g[1] + ' (' + R.length + ')</p>';
+          if (!R.length) { rk += '<p class="small" style="margin:0">Sem resultados.</p>'; return; }
+          var top = Math.max.apply(null, R.map(function (x) { return +x.t.valor; })), bot = Math.min.apply(null, R.map(function (x) { return +x.t.valor; }));
+          rk += R.map(function (x) {
+            var w = un === 'tempo' ? Math.round(100 * bot / +x.t.valor) : Math.round(100 * +x.t.valor / top), dd = '';
+            if (x.p) { var df = +x.t.valor - +x.p.valor, bom = menos ? df < 0 : df > 0; dd = df === 0 ? '<span class="small">=</span>' : '<span class="' + (bom ? 'eq-up' : 'eq-dn') + '">' + (bom ? '▲' : '▼') + '</span>'; }
+            return '<div class="eq-rk"><span>' + esc(x.a.n) + '</span><span class="tr"><i style="width:' + w + '%"></i></span><b>' + esc(eqTesVal(x.t)) + '</b>' + dd + '</div>';
+          }).join('');
+        });
+        rk += '<p class="small" style="margin:6px 0 0">Último teste validado de cada atleta; a seta compara com o teste anterior. Rankings separados por género, só dentro da mesma modalidade.</p>';
+      }
+    }
+    p.innerHTML = seg +
+      '<header><div><p class="kicker">Semana de ' + fmtD(toISO(EQ.w)) + (emCurso ? ' · em curso' : '') + '</p><h2>Equipa · ' + esc(EQ.m) + '</h2></div></header>' + verd + strip +
+      '<p class="kicker" style="margin:6px 0 0">Como estão os atletas</p>' + tab + (rk ? '<div>' + rk + '</div>' : '');
+  }
 
   /* ---------- painel: resultados dos WODs e evolução ---------- */
   var WODD = { res: [], cfg: [] }, WODSEL = '';
@@ -4943,13 +5115,15 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   function applyTab() {
     var nav = $('#t-nav'); if (nav) nav.hidden = false;
     var on = TAB === 'online';
+    topRender(); var tp = $('#t-top'); if (tp) tp.style.order = '-10';
+    if (TAB === 'dados' && EQ.back) { DSUB = 'equipa'; EQ.back = 0; lsSet('alvo.dsub2', DSUB); }
     liveSetScope(on ? 'pt' : TAB === 'eu' ? 'eu' : 'main');
-    ['t-notas', 't-acwr', 't-walert', 't-bday'].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = TAB === 'eu'; });
+    ['t-notas', 't-acwr', 't-walert', 't-bday'].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = TAB === 'eu' || ((id === 't-acwr' || id === 't-walert') && TAB !== 'semana'); });
     if (!ONSECS.some(function (s) { return s[0] === ONSUB; })) ONSUB = 'alunos';
     var showDados = TAB === 'dados' || TAB === 'eu' || (on && ONSUB === 'dados');
     var gKey = on ? ONG[ONSUB] : null;
-    var secs = DSECS.filter(function (s) { return !(on && s[0] === 'p-rep'); });
-    if (!secs.some(function (s) { return s[0] === DSUB; })) DSUB = 'resumo';
+    var secs = DSECS.filter(function (s) { return !(on && (s[0] === 'p-rep' || s[0] === 'equipa')) && !(TAB === 'eu' && s[0] === 'equipa'); });
+    if (!secs.some(function (s) { return s[0] === DSUB; })) { if (DSUB === 'equipa') EQ.back = 1; DSUB = 'resumo'; }
     document.querySelectorAll('#view-treinador > .panel').forEach(function (p) {
       if (p.id === 't-login' || p.id === 't-reset' || p.id === 't-nav' || p.id === 'p-obs-plano' || p.id === 'p-obs-testes' || p.id === 'p-obs-rank' || p.id === 'p-obs-les' || p.id === 'obs-nav' || p.id === 'd-nav' || p.id === 'o-nav') return;
       p.style.order = '';
@@ -4962,16 +5136,16 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       if (p.id === 'filtros' && on && ONSUB === 'rep') { p.hidden = false; p.style.order = '-2'; return; }
       if (showDados) {
         var key = p.querySelector('#t-date') ? 'resumo' : p.id;
-        p.hidden = !(dgHas(DSUB, key) || (p.id === 'filtros' && !(DSUB === 'p-hist' && TAB === 'eu')));
+        p.hidden = !(dgHas(DSUB, key) || (p.id === 'filtros' && DSUB !== 'equipa' && !(DSUB === 'p-hist' && TAB === 'eu')));
         p.style.order = p.id === 'filtros' ? '-2' : '';
         return;
       }
       p.hidden = true;
     });
     var dn = $('#d-nav');
-    if (dn) {
-      dn.hidden = !showDados; dn.style.order = '-3';
-      $('#d-tabs').innerHTML = secs.map(function (s) { return '<button class="chip" data-d2="' + s[0] + '" aria-pressed="' + (s[0] === DSUB) + '">' + s[1] + '</button>'; }).join('');
+    if (dn) { var fa0 = $('#f-atleta'), at0 = fa0 && ATLETAS[+fa0.value]; if ($('#d-nome')) $('#d-nome').textContent = at0 ? at0.n + ' · ' + at0.m : '';
+      dn.hidden = !showDados || DSUB === 'equipa'; dn.style.order = '-3';
+      $('#d-tabs').innerHTML = secs.map(function (s) { return s[0] === 'equipa' ? '<button class="chip" data-d2="equipa" aria-pressed="false">‹ Equipa</button>' : '<button class="chip" data-d2="' + s[0] + '" aria-pressed="' + (s[0] === DSUB) + '">' + s[1] + '</button>'; }).join('');
     }
     var onv = $('#o-nav');
     if (onv) {
@@ -4981,7 +5155,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     if (nav) nav.style.order = '-5';
     $('#tiles').hidden = !(showDados && DSUB === 'resumo'); $('#tiles').style.order = '-1';
     var fp = $('#filtros'); if (fp) fp.classList.toggle('fcomp', showDados && DSUB !== 'resumo');
-    document.querySelectorAll('#t-tabs [data-t2]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t2') === TAB || (b.getAttribute('data-t2') === 'mais' && TAB === 'eu'))); });
+    document.querySelectorAll('#t-tabs [data-t2]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t2') === TAB || (b.getAttribute('data-t2') === 'mais' && TAB === 'eu') || (b.getAttribute('data-t2') === 'dados' && TAB === 'online'))); });
     var gh = document.querySelector('#g-panel > header h2'), gk = document.querySelector('#g-panel > header .kicker');
     if (gh) gh.textContent = on ? 'Online training' : 'Gestão'; if (gk) gk.textContent = on ? 'Alunos · Planos · Pagamentos' : 'Atletas · Exercícios · Treinos';
     if (typeof G !== 'undefined' && G.all) {
@@ -4990,6 +5164,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     }
     if (TAB === 'semana' || (on && ONSUB === 'semana')) { renderSemana(); semModo(); }
     if (showDados && DSUB === 'p-hist') renderHist();
+    if (showDados && DSUB === 'equipa' && TAB === 'dados') equipaRender();
     if (TAB === 'mais') maisIr('home');
   }
   /* ---------- Esta semana: quem preencheu (semana a semana, filtros, detalhe) ---------- */
@@ -5013,7 +5188,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     if (SEMF.m !== '*' && SEMF.m !== 'sel' && mods.indexOf(SEMF.m) < 0) SEMF.m = '*';
     var rows = base.filter(function (x) { return SEMF.m === '*' || (SEMF.m === 'sel' ? SEMF.sel[semK(x.a)] : x.a.m === SEMF.m); })
       .sort(function (p, q) { return (p.a.m + p.a.n).localeCompare(q.a.m + q.a.n, 'pt'); });
-    var wf = 0, wt = 0, comReg = 0, semReg = 0, faltaHoje = [];
+    var wf = 0, wt = 0, comReg = 0, semReg = 0, faltaHoje = [], lastW = {};
     var body = rows.map(function (x) {
       var a = x.a, tot = 0, cells = '', nreg = 0;
       idxs.forEach(function (i, k) {
@@ -5022,7 +5197,12 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
         tot += d.ua; if (d.ua || d.w) nreg++;
         if (!a.pres) { wt++; if (d.w) wf++; }
         if (i === hI && !a.pres && !d.w && !d.n) faltaHoje.push(a.n);
-        cells += '<div class="sw-c' + (i === hI ? ' hoje' : '') + '"><span>' + (d.ua ? d.ua : '–') + '</span>' + (a.pres ? '' : '<i class="sw-d' + (d.w ? ' ok' : ' no') + '"></i>') + '</div>';
+        var wv = d.r && d.r.w && d.r.w.length ? sum(d.r.w) : null, mn = 0, pz = null, wcl = wv == null ? '' : rsWc(wv);
+        if (d.r) d.r.ses.forEach(function (q) { mn += q.min || 0; }); if (mn) pz = d.ua / mn;
+        if (wv != null && !a.pres) lastW[semK(a)] = wv;
+        var pr = pz == null ? null : Math.round(pz * 10) / 10;
+        var pc = pz == null ? '<em class="sp n">–</em>' : '<em class="sp ' + (pz >= 8 ? 'r' : pz >= 5 ? 'a' : 'g') + '">' + pr + '</em>';
+        cells += '<div class="sw-c' + (i === hI ? ' hoje' : '') + (a.pres ? '' : wv == null ? ' nw' : ' ' + wcl) + '" title="' + (d.ua ? 'PSE ' + pr + ' · ' + d.ua + ' UA' : 'sem treino') + (a.pres ? '' : ' · wellness ' + (wv == null ? 'em falta' : wv)) + '">' + pc + '<span class="sw-u">' + (d.ua ? d.ua + ' UA' : '') + '</span>' + (a.pres ? '' : '<i class="sw-w">' + (wv == null ? '○ –' : (wv <= 8.5 ? '● ' : wv < 14 ? '▲ ' : '■ ') + wv) + '</i>') + '</div>';
       });
       if (nreg) comReg++; else semReg++;
       var det = '';
@@ -5043,13 +5223,14 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var wk = '<div class="sw-nav"><button class="chip" data-sw="1" aria-label="Semana anterior">‹</button><b>' + fmtD(mon) + ' a ' + fmtD(isoAdd(mon, 6)) + (SEMW === 0 ? ' · esta semana' : '') + '</b><button class="chip" data-sw="-1" aria-label="Semana seguinte"' + (SEMW === 0 ? ' disabled' : '') + '>›</button></div>';
     var chips = '<div class="chips"><button class="chip" data-sm="*" aria-pressed="' + (SEMF.m === '*') + '">Todos</button>' + mods.map(function (m) { return '<button class="chip" data-sm="' + esc(m) + '" aria-pressed="' + (SEMF.m === m) + '">' + esc(m) + '</button>'; }).join('') + '<button class="chip" data-sm="sel" aria-pressed="' + (SEMF.m === 'sel') + '">Escolher atletas</button></div>';
     var pick = SEMF.m === 'sel' ? '<div class="chips">' + base.map(function (x) { return '<button class="chip" data-sp="' + esc(semK(x.a)) + '" aria-pressed="' + !!SEMF.sel[semK(x.a)] + '">' + esc(x.a.n) + '</button>'; }).join('') + '</div>' : '';
-    var tiles = '<div class="sw-sum"><div><b>' + wf + '/' + wt + '</b><span>Wellness feito</span></div><div><b>' + comReg + '/' + rows.length + '</b><span>Com registo</span></div><div><b class="' + (semReg ? 'err' : '') + '">' + semReg + '</b><span>Sem nada</span></div></div>';
+    var cans = 0; Object.keys(lastW).forEach(function (k) { if (lastW[k] >= 14) cans++; });
+    var tiles = '<div class="sw-sum"><div><b>' + wf + '/' + wt + '</b><span>Wellness feito</span></div><div><b>' + comReg + '/' + rows.length + '</b><span>Com registo</span></div><div class="' + (cans ? 'k-r' : 'k-g') + '"><b>' + cans + '</b><span>' + (cans ? '■ Cansados' : '● Cansados') + '</span></div><div><b class="' + (semReg ? 'err' : '') + '">' + semReg + '</b><span>Sem nada</span></div></div>';
     var copia = SEMW === 0 ? '<div><button class="chip" id="sem-copia">Copiar lista de quem falta hoje (' + faltaHoje.length + ')</button> <span class="small">' + esc(SEMMSG) + '</span></div>' : '';
     window.SEMFALTA = faltaHoje;
     out.innerHTML = wk + chips + pick + tiles + copia +
       '<div class="sw-g sw-h"><span></span>' + DL.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '<span>UA</span></div>' +
       (rows.length ? body : '<p class="note">Nenhum atleta selecionado.</p>') +
-      '<p class="small">Cada quadrado: carga do dia (UA, natação + ginásio) e, por baixo, o ponto do wellness (cheio = preenchido, vazio = falta). "–" é sem registo. Toca no nome para ver o detalhe do dia: sessões (manhã/tarde), PSE, distância e cargas. Atletas presenciais não têm wellness.</p>';
+      '<div class="sw-lg"><span><i style="background:var(--ok-soft,var(--accent-soft));box-shadow:inset 0 0 0 1px var(--ok,var(--accent))"></i>● Wellness até 8</span><span><i style="background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn)"></i>▲ 9 a 13</span><span><i style="background:var(--crit)"></i>■ 14 ou mais</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--crit)"></i>○ em falta</span></div><p class="small">Cada dia: PSE da sessão (verde até 4, amarelo 5 a 7, vermelho 8 ou mais), UA e o índice de wellness (4 a 20, menor é melhor), que dá a cor do quadrado. Toca no nome para ver o detalhe. Atletas presenciais não têm wellness.</p>';
   }
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest || !t.closest('#sem-out')) return;
