@@ -4568,11 +4568,11 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   $('#f-atleta').addEventListener('change', function () { if (OBS) opRender(); });
   /* ---------- separadores do treinador + quem preencheu esta semana ---------- */
   var DSUB = lsGet('alvo.dsub2') || 'equipa';
-  var DGRP = [['equipa', 'Equipa', ['p-equipa']], ['resumo', 'Estado', ['resumo', 'p-hooper']], ['bem', 'Carga', ['p-pse', 'p-carga', 'p-acwr', 'p-comp']], ['forca', 'Força', ['p-ton', 'p-pad', 'p-ex', 'p-met', 'p-core']], ['testes', 'Testes', ['p-testes']], ['cal', 'Notas e lesões', ['p-cal', 'p-notas', 'p-wod']], ['p-hist', 'Histórico', ['p-hist']], ['p-rep', 'Relatório', ['p-rep']]];
+  var DGRP = [['equipa', 'Equipa', ['p-equipa']], ['resumo', 'Estado', ['resumo', 'p-hooper']], ['bem', 'Carga', ['p-pse', 'p-carga', 'p-acwr', 'p-comp']], ['forca', 'Força', ['p-fc', 'p-ton', 'p-pad', 'p-met', 'p-core']], ['testes', 'Testes', ['p-testes']], ['cal', 'Notas e lesões', ['p-cal', 'p-notas', 'p-wod']], ['p-hist', 'Histórico', ['p-hist']], ['p-rep', 'Relatório', ['p-rep']]];
   var DSECS = DGRP.map(function (g) { return [g[0], g[1]]; });
   function dgHas(k, id) { return DGRP.some(function (g) { return g[0] === k && g[2].indexOf(id) >= 0; }); }
   var TAB = lsGet('alvo.tab') || 'semana';
-  if (TAB !== 'semana' && TAB !== 'gestao' && TAB !== 'dados' && TAB !== 'online' && TAB !== 'eu' && TAB !== 'mais') TAB = 'semana';
+  if (TAB !== 'semana' && TAB !== 'gestao' && TAB !== 'biblioteca' && TAB !== 'gatl' && TAB !== 'dados' && TAB !== 'online' && TAB !== 'eu' && TAB !== 'mais') TAB = 'semana';
   var ONSUB = lsGet('alvo.osub') || 'alunos';
   var ONSECS = [['semana', 'Esta semana'], ['alunos', 'Alunos'], ['macro', 'Macro'], ['plano', 'Planear'], ['planos', 'Ver planos'], ['registar', 'Registar sessão'], ['pagamentos', 'Pagamentos'], ['dados', 'Dados'], ['evolucao', 'Evolução'], ['testes', 'Testes'], ['rep', 'Relatório']];
   var ONG = { alunos: 'atletas', macro: 'macro', plano: 'plano', planos: 'planos', registar: 'registar', pagamentos: 'pagamentos', evolucao: 'evolucao', testes: 'testes' };
@@ -4695,13 +4695,14 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     document.head.appendChild(st);
     var nav = document.createElement('div'); nav.className = 'panel'; nav.id = 't-nav'; nav.hidden = true;
     nav.innerHTML = '<div class="chips" id="t-tabs" role="group" aria-label="Secções">' +
-      [['semana', 'Esta semana'], ['dados', 'Atletas'], ['gestao', 'Planear'], ['mais', 'Mais']].map(function (t) { return '<button class="chip" data-t2="' + t[0] + '" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ({ semana: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', dados: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.4-3.4 3-5.2 6-5.2s5.6 1.8 6 5.2"/><path d="M16 5.6a3 3 0 0 1 0 5.8M18 14.2c1.8.6 3 2.2 3.2 4.8"/>', gestao: '<path d="M5 6h14M5 12h14M5 18h9"/>', mais: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>' })[t[0]] + '</svg><span>' + t[1] + '</span></button>'; }).join('') +
+      [['semana', 'Esta semana'], ['dados', 'Atletas'], ['gestao', 'Planear'], ['biblioteca', 'Biblioteca'], ['mais', 'Mais']].map(function (t) { return '<button class="chip" data-t2="' + t[0] + '" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ({ semana: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', dados: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.4-3.4 3-5.2 6-5.2s5.6 1.8 6 5.2"/><path d="M16 5.6a3 3 0 0 1 0 5.8M18 14.2c1.8.6 3 2.2 3.2 4.8"/>', gestao: '<path d="M5 6h14M5 12h14M5 18h9"/>', biblioteca: '<path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>', mais: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>' })[t[0]] + '</svg><span>' + t[1] + '</span></button>'; }).join('') +
       '</div>';
     var sm = document.createElement('div'); sm.className = 'panel'; sm.id = 'p-semana'; sm.hidden = true;
     sm.innerHTML = '<header><div><p class="kicker">Semana corrente</p><h2>Quem preencheu</h2></div></header><div class="chips" id="sem-modo" role="group" aria-label="Esta semana"><button class="chip" data-sm2="preencheu" aria-pressed="true">Quem preencheu</button><button class="chip" data-sm2="hoje" aria-pressed="false">Hoje</button><button class="chip" data-sm2="acessos" aria-pressed="false">Acessos</button></div><div id="sem-out"></div><div id="hj-out" hidden></div><div id="ac-out" hidden></div>';
     var ms = document.createElement('div'); ms.className = 'panel'; ms.id = 'p-mais'; ms.hidden = true;
     ms.innerHTML = '<header><div><p class="kicker">Mais</p><h2 id="mais-h">Mais</h2></div></header>' +
       '<div class="mais-l" id="mais-home"><button type="button" data-mais="exp"><span>Exportar dados<small>Excel por modalidade ou cópia completa</small></span><i>›</i></button>' +
+      '<button type="button" data-t2="gatl"><span>Atletas<small>Criar, editar e gerir atletas</small></span><i>›</i></button>' +
       '<button type="button" data-mais="acc"><span>Acessos<small>Quem vê o quê, e adicionar pessoas</small></span><i>›</i></button>' +
       '<button type="button" data-t2="eu"><span>Eu<small>Os meus treinos e dados</small></span><i>›</i></button>' +
       '<button type="button" id="t-sair2"><span>Sair</span></button></div>' +
@@ -4873,7 +4874,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   (function () {
     var v = $('#view-treinador'), ref = $('#g-panel'); if (!v || !ref) return;
     var st = document.createElement('style');
-    st.textContent = '.tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tt-c{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px;text-align:left;display:grid;gap:2px}.tt-c[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}.tt-c b{font-size:1.35rem;line-height:1.1}.tt-c small{color:var(--muted);font-size:.74rem;font-weight:600}.tt-n{font-weight:700;font-size:.85rem}.tt-t{width:100%;border-collapse:collapse;font-size:.85rem}.tt-t th{font-size:.7rem;color:var(--muted);text-align:left;padding:4px 8px 4px 0}.tt-t td{padding:7px 8px 7px 0;border-top:1px solid var(--line);white-space:nowrap}.tt-best td{background:var(--warn-soft)}.tt-o{font-size:.72rem;border-radius:99px;padding:1px 7px;background:var(--bg);color:var(--muted);font-weight:700}';
+    st.textContent = '.tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tt-c{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px;text-align:left;display:grid;gap:2px}.tt-c[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}.tt-c b{font-size:1.35rem;line-height:1.1}.tt-c small{color:var(--muted);font-size:.74rem;font-weight:600}.tt-n{font-weight:700;font-size:.85rem}.tt-sc{overflow:auto;max-height:320px}.tt-t{width:100%;border-collapse:collapse;font-size:.85rem}.tt-t th{font-size:.7rem;color:var(--muted);text-align:left;padding:4px 8px 4px 0}.tt-t td{padding:7px 6px 7px 0;border-top:1px solid var(--line);white-space:nowrap}.tt-best td{background:var(--warn-soft)}.tt-o{font-size:.72rem;border-radius:99px;padding:1px 7px;background:var(--bg);color:var(--muted);font-weight:700}';
     document.head.appendChild(st);
     var p = document.createElement('div'); p.className = 'panel'; p.id = 'p-testes'; p.hidden = true; v.insertBefore(p, ref);
     p.addEventListener('click', function (e) { var c = e.target.closest('[data-tt]'); if (c) { EQT.sel = EQT.sel === c.getAttribute('data-tt') ? '' : c.getAttribute('data-tt'); testesRender(); } });
@@ -4914,7 +4915,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       if (gr[EQT.sel]) {
         var L2 = gr[EQT.sel], m2 = L2[L2.length - 1].melhor === 'menos', v2 = L2.map(function (x) { return +x.valor; }), b2 = m2 ? Math.min.apply(null, v2) : Math.max.apply(null, v2);
         det = '<div><p class="kicker" style="margin:0 0 4px">' + esc(L2[0].nome) + ' · todos os registos</p>' + ttChart(L2, m2) +
-          '<div style="overflow:auto"><table class="tt-t"><thead><tr><th>Data</th><th>Valor</th><th>Variação</th><th>Origem</th></tr></thead><tbody>' +
+          '<div class="tt-sc"><table class="tt-t"><thead><tr><th>Data</th><th>Valor</th><th>Variação</th><th>Origem</th></tr></thead><tbody>' +
           L2.map(function (x, i) { return { x: x, p: L2[i - 1] }; }).reverse().map(function (o) { var b = +o.x.valor === b2; return '<tr' + (b ? ' class="tt-best"' : '') + '><td>' + esc(o.x.data.slice(8, 10) + '/' + o.x.data.slice(5, 7) + '/' + o.x.data.slice(2, 4)) + '</td><td><b>' + esc(eqTesVal(o.x)) + '</b>' + (b ? ' ★' : '') + '</td><td>' + ttDelta(o.x, o.p) + '</td><td><span class="tt-o">' + esc(ttOrigem(o.x.origem)) + '</span>' + (o.x.validado === false ? ' <span class="tt-o">por validar</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
       }
       p.innerHTML = '<header><div><p class="kicker">' + esc(a.n) + ' · ' + esc(a.m) + '</p><h2>Testes</h2></div></header><div class="tt-g">' + cards + '</div>' + (det || '<p class="small" style="margin:0">Toca num teste para ver todos os registos, com datas e valores. ★ é o melhor valor.</p>');
@@ -4923,6 +4924,56 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     p.innerHTML = '<p class="note">A carregar…</p>';
     var q = 'atleta_id=eq.' + encodeURIComponent(a.id) + '&order=data,id';
     tGet('testes', 'select=id,data,nome,valor,unidade,melhor,validado,origem&' + q).catch(function () { return tGet('testes', 'select=id,data,nome,valor,unidade,melhor&' + q); }).then(function (r) { EQT.cache[a.id] = r || []; if (DSUB === 'testes' && ATLETAS[+$('#f-atleta').value] === a) draw(EQT.cache[a.id]); }).catch(function (e) { p.innerHTML = '<p class="err">' + esc(netErr(e)) + '</p>'; });
+  }
+
+  /* ---------- Atleta › Força: condições comparáveis (exercício + repetições), ★ fixados, histórico completo ---------- */
+  var FC = { sel: '' };
+  (function () {
+    var v = $('#view-treinador'), ref = $('#g-panel'); if (!v || !ref) return;
+    var st = document.createElement('style');
+    st.textContent = '.fc-r{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}.fc-r:first-child{border-top:0}.fc-r[aria-pressed="true"]{background:var(--accent-soft)}.fc-r .st{font-size:1.15rem;color:var(--axis);line-height:1;background:none;border:0;padding:4px}.fc-r .st.on{color:var(--warn)}.fc-r b{display:block}.fc-r small{color:var(--muted);font-size:.74rem}.fc-v{text-align:right;white-space:nowrap}';
+    document.head.appendChild(st);
+    var p = document.createElement('div'); p.className = 'panel'; p.id = 'p-fc'; p.hidden = true; v.insertBefore(p, ref);
+    p.addEventListener('click', function (e) {
+      var fa = $('#f-atleta'), a = fa && ATLETAS[+fa.value]; if (!a) return;
+      var s = e.target.closest('[data-fcs]');
+      if (s) { e.stopPropagation(); var f = fcFavs(a), k = s.getAttribute('data-fcs'), i = f.indexOf(k); if (i < 0) f.push(k); else f.splice(i, 1); lsSet('alvo.fav.' + a.id, JSON.stringify(f)); fcRender(); return; }
+      var r = e.target.closest('[data-fc]'); if (r) { FC.sel = FC.sel === r.getAttribute('data-fc') ? '' : r.getAttribute('data-fc'); fcRender(); }
+    });
+    $('#f-atleta').addEventListener('change', function () { FC.sel = ''; if (DSUB === 'forca') fcRender(); });
+  })();
+  function fcFavs(a) { try { var f = JSON.parse(lsGet('alvo.fav.' + a.id) || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } }
+  function fcRender() {
+    var p = $('#p-fc'); if (!p) return;
+    var fa = $('#f-atleta'), a = fa && ATLETAS[+fa.value];
+    if (!a) { p.innerHTML = ''; return; }
+    var lat = {}; EXS.forEach(function (e) { lat[e.n] = e.lat; });
+    var gr = {}, ord = [];
+    Object.keys(a.loads).forEach(function (n) {
+      (a.loads[n] || []).forEach(function (pt) { var k = n + '|' + (pt.reps || 0); if (!gr[k]) { gr[k] = { n: n, reps: pt.reps || 0, L: [] }; ord.push(k); } gr[k].L.push(pt); });
+    });
+    ord.forEach(function (k) { gr[k].L.sort(function (x, y) { return x.x - y.x; }); });
+    var favs = fcFavs(a);
+    ord.sort(function (x, y) {
+      var fx = favs.indexOf(x) >= 0 ? 0 : 1, fy = favs.indexOf(y) >= 0 ? 0 : 1; if (fx !== fy) return fx - fy;
+      return gr[y].L[gr[y].L.length - 1].x - gr[x].L[gr[x].L.length - 1].x;
+    });
+    function row(k) {
+      var g = gr[k], L = g.L, last = L[L.length - 1], prev = L[L.length - 2], on = favs.indexOf(k) >= 0, d = prev ? last.y - prev.y : null, best = Math.max.apply(null, L.map(function (q) { return q.y; }));
+      return '<div class="fc-r" role="button" tabindex="0" data-fc="' + esc(k) + '" aria-pressed="' + (k === FC.sel) + '"><button type="button" class="st' + (on ? ' on' : '') + '" data-fcs="' + esc(k) + '" aria-label="' + (on ? 'Desafixar' : 'Fixar') + '">' + (on ? '★' : '☆') + '</button><span><b>' + esc(g.n) + '</b><small>' + (g.reps ? g.reps + ' rep' + (g.reps === 1 ? '' : 's') : 'sem repetições') + (lat[g.n] === 'uni' ? ' por lado' : '') + ' · ' + L.length + (L.length === 1 ? ' registo' : ' registos') + ' · melhor ' + num(best) + ' kg</small></span><span class="fc-v"><b>' + num(last.y) + ' kg</b>' + (d == null ? '' : d === 0 ? '<small>=</small>' : '<small class="' + (d > 0 ? 'eq-up' : 'eq-dn') + '">' + (d > 0 ? '▲ +' : '▼ −') + num(Math.abs(d)) + '</small>') + '</span></div>';
+    }
+    var main = ord.filter(function (k) { return gr[k].L.length >= 3 || favs.indexOf(k) >= 0; }), few = ord.filter(function (k) { return main.indexOf(k) < 0; });
+    var det = '';
+    if (gr[FC.sel]) {
+      var g = gr[FC.sel], Ld = g.L.map(function (q) { return { data: toISO(q.x), valor: q.y, melhor: 'mais' }; }), best = Math.max.apply(null, g.L.map(function (q) { return q.y; }));
+      det = '<div><p class="kicker" style="margin:0 0 4px">' + esc(g.n) + ' · ' + g.reps + ' reps · todos os registos</p>' + ttChart(Ld, false) +
+        '<div class="tt-sc"><table class="tt-t"><thead><tr><th>Data</th><th>Carga</th><th>Variação</th><th>PSE</th></tr></thead><tbody>' +
+        g.L.map(function (q, i) { return { q: q, p: g.L[i - 1] }; }).reverse().map(function (o) { var b = o.q.y === best, d = o.p ? o.q.y - o.p.y : null; return '<tr' + (b ? ' class="tt-best"' : '') + '><td>' + esc(fmtD(toISO(o.q.x)) + '/' + toISO(o.q.x).slice(2, 4)) + '</td><td><b>' + num(o.q.y) + ' kg × ' + o.q.reps + '</b>' + (b ? ' ★' : '') + '</td><td>' + (d == null ? '' : d === 0 ? '=' : '<span class="' + (d > 0 ? 'eq-up' : 'eq-dn') + '">' + (d > 0 ? '▲ +' : '▼ −') + num(Math.abs(d)) + '</span>') + '</td><td>' + (o.q.pse != null ? o.q.pse : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    }
+    p.innerHTML = '<header><div><p class="kicker">' + esc(a.n) + ' · ' + esc(a.m) + '</p><h2>Força</h2></div></header>' +
+      (ord.length ? '<p class="small" style="margin:0">Cada linha compara o mesmo exercício com as mesmas repetições (melhor série de cada sessão). Toca na ★ para fixar no topo; toca na linha para ver todos os registos.</p><div>' + main.map(row).join('') + '</div>' +
+        (few.length ? '<details><summary class="small" style="cursor:pointer;padding:6px 0">Poucos registos (' + few.length + ')</summary>' + few.map(row).join('') + '</details>' : '') + det
+        : '<p class="note">Ainda sem cargas registadas.</p>');
   }
 
   /* ---------- painel: resultados dos WODs e evolução ---------- */
@@ -5188,7 +5239,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     document.querySelectorAll('#view-treinador > .panel').forEach(function (p) {
       if (p.id === 't-login' || p.id === 't-reset' || p.id === 't-nav' || p.id === 'p-obs-plano' || p.id === 'p-obs-testes' || p.id === 'p-obs-rank' || p.id === 'p-obs-les' || p.id === 'obs-nav' || p.id === 'd-nav' || p.id === 'o-nav') return;
       p.style.order = '';
-      if (p.id === 'g-panel') { p.hidden = !(TAB === 'gestao' || gKey); return; }
+      if (p.id === 'g-panel') { p.hidden = !(TAB === 'gestao' || TAB === 'biblioteca' || TAB === 'gatl' || gKey); return; }
       if (p.querySelector('#paste')) { p.hidden = TAB !== 'gestao'; return; }
       if (p.id === 'p-mais') { p.hidden = TAB !== 'mais'; return; }
       if (p.id === 'p-semana') { p.hidden = !(TAB === 'semana' || (on && ONSUB === 'semana')); return; }
@@ -5216,17 +5267,18 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     if (nav) nav.style.order = '-5';
     $('#tiles').hidden = !(showDados && DSUB === 'resumo'); $('#tiles').style.order = '-1';
     var fp = $('#filtros'); if (fp) fp.classList.toggle('fcomp', showDados && DSUB !== 'resumo');
-    document.querySelectorAll('#t-tabs [data-t2]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t2') === TAB || (b.getAttribute('data-t2') === 'mais' && TAB === 'eu') || (b.getAttribute('data-t2') === 'dados' && TAB === 'online'))); });
+    document.querySelectorAll('#t-tabs [data-t2]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t2') === TAB || (b.getAttribute('data-t2') === 'mais' && TAB === 'eu') || (b.getAttribute('data-t2') === 'dados' && TAB === 'online') || (b.getAttribute('data-t2') === 'mais' && TAB === 'gatl'))); });
     var gh = document.querySelector('#g-panel > header h2'), gk = document.querySelector('#g-panel > header .kicker');
-    if (gh) gh.textContent = on ? 'Online training' : 'Gestão'; if (gk) gk.textContent = on ? 'Alunos · Planos · Pagamentos' : 'Atletas · Exercícios · Treinos';
+    if (gh) gh.textContent = on ? 'Online training' : TAB === 'biblioteca' ? 'Biblioteca' : TAB === 'gatl' ? 'Atletas' : 'Planear'; if (gk) gk.textContent = on ? 'Alunos · Planos · Pagamentos' : TAB === 'biblioteca' ? 'Exercícios · Testes · Evolução' : TAB === 'gatl' ? 'Gerir atletas' : 'Semana · Planos · Registar sessão';
     if (typeof G !== 'undefined' && G.all) {
       if (on && gKey) { G.tab = gKey; if (typeof gRender === 'function') gRender(); }
-      else if (TAB === 'gestao') { if (G.tab === 'pagamentos') G.tab = 'plano'; if (typeof gRender === 'function') gRender(); }
+      else if (TAB === 'gestao' || TAB === 'biblioteca' || TAB === 'gatl') { var okT = gTabsDe(TAB); if (okT.indexOf(G.tab) < 0) G.tab = okT[0]; if (typeof gRender === 'function') gRender(); }
     }
     if (TAB === 'semana' || (on && ONSUB === 'semana')) { renderSemana(); semModo(); }
     if (showDados && DSUB === 'p-hist') renderHist();
     if (showDados && DSUB === 'equipa' && TAB === 'dados') equipaRender();
     if (showDados && DSUB === 'testes') testesRender();
+    if (showDados && DSUB === 'forca') fcRender();
     if (TAB === 'mais') maisIr('home');
   }
   /* ---------- Esta semana: quem preencheu (semana a semana, filtros, detalhe) ---------- */
@@ -6492,6 +6544,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     }).catch(function (e) { gMsg('g-msg-plano', gFail(e), true); });
   }
 
+  function gTabsDe(tab) { return tab === 'biblioteca' ? ['exercicios', 'testes', 'evolucao'] : tab === 'gatl' ? ['atletas'] : ['plano', 'planos', 'registar']; }
   function gRender() {
     ['planos', 'plano', 'atletas', 'exercicios', 'registar', 'testes', 'evolucao', 'pagamentos', 'macro'].forEach(function (t) {
       $('#g-' + t).hidden = G.tab !== t;
@@ -6500,6 +6553,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     });
     var bar = $('#g-tabs'); if (bar) bar.hidden = G.scope === 'pt';
     [].forEach.call(document.querySelectorAll('#g-tabs [data-g="pagamentos"],#g-tabs [data-g="macro"]'), function (b) { b.hidden = true; });
+    if (G.scope !== 'pt' && (TAB === 'gestao' || TAB === 'biblioteca' || TAB === 'gatl')) { var okG = gTabsDe(TAB); [].forEach.call(document.querySelectorAll('#g-tabs [data-g]'), function (b) { b.hidden = okG.indexOf(b.getAttribute('data-g')) < 0; }); if (okG.length < 2 && bar) bar.hidden = true; }
     if (G.tab === 'planos') gPvLoad();
     else if (G.tab === 'plano') gRenderPlano();
     else if (G.tab === 'atletas') gRenderAtl();
@@ -8136,10 +8190,39 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     h += '<datalist id="g-exlist">' + G.ex.map(function (e) { return '<option value="' + esc(e.nome) + '">'; }).join('') + '</datalist>';
     var nsel = Object.keys(G.sel).filter(function (k) { return G.sel[k]; }).length;
     if (G.scope === 'pt') h += '<div class="gbox"><div class="field"><label for="gp-fase">Fase desta semana (opcional)</label><input class="dt" id="gp-fase" maxlength="40" placeholder="ex.: Acumulação, Intensificação, Deload" value="' + esc(G.fase || '') + '"><p class="small">Aparece no calendário do aluno. Deixa vazio para não mexer; escreve - (hífen) para apagar a fase desta semana.</p></div></div>';
+    h += '<div class="gbox" id="g-prev">' + gPrevHtml() + '</div>';
     h += '<div class="gbox"><button class="primary" data-act="guardar" id="g-save">Guardar plano' + (nsel ? ' para ' + nsel + (nsel === 1 ? ' atleta' : ' atletas') : '') + '</button>' +
       '<button class="chip" data-act="limpar">Limpar editor</button><p class="small" id="g-msg-plano" role="status"></p></div>';
     $('#g-plano').innerHTML = h;
     gReapply();
+  }
+  /* previsão da tonelagem do plano em edição (séries × repetições × última carga registada), comparada com a média das 4 semanas anteriores */
+  function gPrevHtml() {
+    if (G.scope === 'pt') return '';
+    var ids = Object.keys(G.sel).filter(function (k) { return G.sel[k]; }); if (!ids.length) return '';
+    var monI = fromISO(gMon(G.semana)), rows = [], T = 0, B = 0, nB = 0, miss = 0;
+    ids.forEach(function (id) {
+      var at = ATLETAS.filter(function (a) { return a.id === id; })[0]; if (!at) return;
+      var t = 0, ms = 0;
+      G.plan.forEach(function (d) {
+        if (d.tipo !== 'gym') return;
+        d.itens.forEach(function (it) {
+          var ex = gExByName(it.ex); if (!ex || !ex.padrao || !PADROES[ex.padrao]) return;
+          var ser = parseInt(it.series, 10) || 0, reps = parseInt(it.reps, 10) || 0; if (!ser || !reps || it.unid) return;
+          var L = at.loads[ex.nome]; if (!L || !L.length) { ms++; return; }
+          t += ser * reps * L[L.length - 1].y * (ex.lateralidade === 'uni' ? 2 : 1);
+        });
+      });
+      var sb = 0, nb = 0; for (var m = 1; m <= 4; m++) { var w = eqWk(at, monI - 7 * m); if (w.t > 0) { sb += w.t; nb++; } }
+      var b = nb >= 2 ? sb / nb : null; rows.push({ n: at.n, t: t, b: b });
+      T += t; miss += ms; if (b != null) { B += b; nB++; }
+    });
+    if (!T) return '<p class="kicker">Previsão da carga</p><p class="small" style="margin:0">Ainda sem exercícios com séries, repetições e uma carga anterior registada: não dá para estimar a tonelagem.</p>';
+    function lab(t, b) { if (b == null) return { c: 'n', l: '○ Sem base de comparação', d: null }; var d = (t - b) / b; return d <= -0.2 ? { c: 'g', l: '▼ Semana de descarga', d: d } : d >= 0.2 ? { c: 'a', l: '▲ Semana alta', d: d } : { c: 'n', l: '● Semana normal', d: d }; }
+    var L0 = lab(T, nB === rows.length ? B : null);
+    return '<p class="kicker">Previsão da carga desta semana</p><div><span class="eq-tag ' + L0.c + '">' + L0.l + '</span></div><p style="margin:4px 0"><b style="font-size:1.3rem">' + eqNum(T / 1000) + ' t</b>' + (L0.d != null ? ' · ' + (L0.d > 0 ? '+' : '') + Math.round(L0.d * 100) + ' % vs média das 4 semanas anteriores (' + eqNum(B / 1000) + ' t)' : '') + '</p>' +
+      (rows.length > 1 ? '<details><summary class="small" style="cursor:pointer">Por atleta</summary>' + rows.map(function (r) { var l = lab(r.t, r.b); return '<p class="small" style="margin:3px 0"><b>' + esc(r.n) + '</b>: ' + eqNum(r.t / 1000) + ' t' + (l.d != null ? ' (' + (l.d > 0 ? '+' : '') + Math.round(l.d * 100) + ' %)' : '') + ' · ' + l.l.slice(2) + '</p>'; }).join('') + '</details>' : '') +
+      '<p class="small" style="margin:0">Estimativa: séries × repetições × a última carga registada de cada exercício' + (miss ? ' (' + miss + (miss === 1 ? ' exercício sem carga anterior não conta' : ' exercícios sem carga anterior não contam') + ')' : '') + '. Serve só de guia.</p>';
   }
   function gAddItem(d, bloco, nome, c) {
     var ex = gExByName(nome);
@@ -8480,7 +8563,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     if (t.classList.contains('gnota')) gAutoNota(t);
     var d = +t.getAttribute('data-d');
     if (f === 'nome') G.plan[d].nome = t.value;
-    else { G.plan[d].itens[+t.getAttribute('data-k')][f] = t.type === 'checkbox' ? t.checked : t.value; if (f === 'mreg' && t.tagName === 'SELECT') gRenderPlano(); }
+    else { G.plan[d].itens[+t.getAttribute('data-k')][f] = t.type === 'checkbox' ? t.checked : t.value; if (f === 'mreg' && t.tagName === 'SELECT') gRenderPlano(); else { var pvx = $('#g-prev'); if (pvx) pvx.innerHTML = gPrevHtml(); } }
   });
   $('#g-panel').addEventListener('change', function (e) {
     var t = e.target;
