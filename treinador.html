@@ -588,19 +588,19 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
 
 /* ===== Treinador: aspeto novo (azul-petróleo, barra em baixo, separadores sublinhados) ===== */
 body:has(#view-treinador:not([hidden])) {
-  --accent: #0089A0; --accent-fg: #FFFFFF; --accent-soft: #E3F3F6; --bg: #F2F5F6; --fg: #12222B; --muted: #5F727C; --line: #D9E0E3; --axis: #B9C6CB;
-  --ok: #1F8A5B; --ok-fg: #FFFFFF; --ok-soft: #E2F3EA; --warn: #9A6B00; --warn-soft: #FBF0D2; --crit: #C0392B; --crit-soft: #F8E3E0;
+  --accent: #16803F; --accent-fg: #FFFFFF; --accent-soft: #DCEFE2; --bg: #F2F5F6; --fg: #12222B; --muted: #5F727C; --line: #D9E0E3; --axis: #B9C6CB;
+  --ok: #16803F; --ok-fg: #FFFFFF; --ok-soft: #DCEFE2; --warn: #9A6B00; --warn-soft: #FBF0D2; --crit: #C0392B; --crit-soft: #F8E3E0;
   --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   padding-bottom: calc(84px + env(safe-area-inset-bottom));
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body:has(#view-treinador:not([hidden])) {
-    --accent: #4FC3D6; --accent-fg: #06222A; --accent-soft: #0F3038; --bg: #0B1215; --surface: #121C20; --fg: #EAF2F4; --muted: #8FA3AA; --line: #223238; --axis: #3A4D54;
+    --accent: #3FCB77; --accent-fg: #06110A; --accent-soft: #13301E; --bg: #0B1215; --surface: #121C20; --fg: #EAF2F4; --muted: #8FA3AA; --line: #223238; --axis: #3A4D54;
     --ok: #3FCB77; --ok-fg: #06110A; --ok-soft: #13301E; --warn: #E5A445; --warn-soft: #34260F; --crit: #F28B83; --crit-soft: #3A1815;
   }
 }
 :root[data-theme="dark"] body:has(#view-treinador:not([hidden])) {
-  --accent: #4FC3D6; --accent-fg: #06222A; --accent-soft: #0F3038; --bg: #0B1215; --surface: #121C20; --fg: #EAF2F4; --muted: #8FA3AA; --line: #223238; --axis: #3A4D54;
+  --accent: #3FCB77; --accent-fg: #06110A; --accent-soft: #13301E; --bg: #0B1215; --surface: #121C20; --fg: #EAF2F4; --muted: #8FA3AA; --line: #223238; --axis: #3A4D54;
   --ok: #3FCB77; --ok-fg: #06110A; --ok-soft: #13301E; --warn: #E5A445; --warn-soft: #34260F; --crit: #F28B83; --crit-soft: #3A1815;
 }
 body:has(#view-treinador:not([hidden])) .w-g { background: var(--ok-soft); }
@@ -4796,7 +4796,11 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.5rem; overflow
   function equipaTestes() {
     if (EQ.tes) return;
     EQ.tes = [];
-    tGet('testes', 'select=atleta_id,data,nome,valor,unidade,melhor,validado&order=data,id').catch(function () { return []; }).then(function (r) { EQ.tes = r || []; if (TAB === 'dados' && DSUB === 'equipa') equipaRender(); });
+    EQ.gen = null;
+    Promise.all([
+      tGet('testes', 'select=atleta_id,data,nome,valor,unidade,melhor,validado&order=data,id').catch(function () { return []; }),
+      tGet('atletas', 'select=id,genero').catch(function () { return []; })
+    ]).then(function (r) { EQ.tes = r[0] || []; EQ.gen = {}; (r[1] || []).forEach(function (a) { EQ.gen[a.id] = a.genero; }); if (TAB === 'dados' && DSUB === 'equipa') equipaRender(); });
   }
   function equipaRender() {
     var p = $('#p-equipa'); if (!p) return;
@@ -4833,7 +4837,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.5rem; overflow
     /* rankings por género */
     equipaTestes();
     var rk = '';
-    if (EQ.tes && EQ.tes.length) {
+    if (EQ.tes && EQ.tes.length && EQ.gen) {
       var ids = {}; L.forEach(function (a) { if (!a.pres) ids[a.id] = a; });
       var ops = {}; EQ.tes.forEach(function (t) { if (ids[t.atleta_id] && t.validado !== false) { var k = t.nome + '|' + t.unidade; ops[k] = (ops[k] || 0) + 1; } });
       var ks = Object.keys(ops).sort(function (x, y) { return ops[y] - ops[x]; });
@@ -4843,7 +4847,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.5rem; overflow
         rk = '<p class="kicker" style="margin:0">Ranking</p><select class="sel" id="eq-tes" aria-label="Teste">' + ks.map(function (k) { return '<option value="' + esc(k) + '"' + (k === EQ.tk ? ' selected' : '') + '>' + esc(k.split('|')[0]) + (k.split('|')[1] && k.split('|')[1] !== 'tempo' ? ' (' + esc(k.split('|')[1]) + ')' : '') + '</option>'; }).join('') + '</select>';
         [['F', 'Feminino'], ['M', 'Masculino']].forEach(function (g) {
           var last = {}, prev = {};
-          EQ.tes.forEach(function (t) { var a = ids[t.atleta_id]; if (!a || t.nome !== nm || t.unidade !== un || t.validado === false) return; var ga = (G.all || []).filter(function (z) { return z.id === a.id; })[0]; if (!ga || ga.genero !== g[0]) return; if (!last[a.id] || t.data >= last[a.id].data) { if (last[a.id] && t.data > last[a.id].data) prev[a.id] = last[a.id]; last[a.id] = t; } });
+          EQ.tes.forEach(function (t) { var a = ids[t.atleta_id]; if (!a || t.nome !== nm || t.unidade !== un || t.validado === false) return; if (!EQ.gen || EQ.gen[a.id] !== g[0]) return; if (!last[a.id] || t.data >= last[a.id].data) { if (last[a.id] && t.data > last[a.id].data) prev[a.id] = last[a.id]; last[a.id] = t; } });
           var R = Object.keys(last).map(function (k) { return { a: ids[k], t: last[k], p: prev[k] }; });
           var menos = R.length && R[0].t.melhor === 'menos';
           R.sort(function (x, y) { return menos ? +x.t.valor - +y.t.valor : +y.t.valor - +x.t.valor; });
