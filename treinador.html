@@ -8053,11 +8053,15 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   }
   /* peso do atleta vindo da VALD: o da avaliação mais recente até à data do teste (ou a mais próxima depois), usado automaticamente nos pull-ups */
   function gPesoVald(aid, data) {
-    var L = (G.tes || []).filter(function (t) { return t.atleta_id === aid && t.origem === 'vald' && t.peso_kg != null && +t.peso_kg > 0; });
-    if (!L.length) return null;
-    var antes = L.filter(function (t) { return t.data <= data; }).sort(function (x, y) { return x.data < y.data ? 1 : -1; });
-    var dep = L.filter(function (t) { return t.data > data; }).sort(function (x, y) { return x.data < y.data ? -1 : 1; });
-    return +(antes[0] || dep[0]).peso_kg;
+    /* mesma regra da app do atleta: peso VALD mais próximo da data, no máximo 60 dias (empate: o mais recente) */
+    var t0 = Date.parse(data + 'T00:00:00Z'), best = null, bd = 0;
+    (G.tes || []).forEach(function (t) {
+      if (t.atleta_id !== aid || t.origem !== 'vald' || t.peso_kg == null || !(+t.peso_kg > 0)) return;
+      var d = Math.abs(Date.parse(t.data + 'T00:00:00Z') - t0) / 864e5;
+      if (d > 60) return;
+      if (!best || d < bd || (d === bd && t.data > best.data)) { best = t; bd = d; }
+    });
+    return best ? +best.peso_kg : null;
   }
   function gRankCmHtml() {
     var NOMES = ['Broad jump', 'Med ball throw'], UN = {};
