@@ -629,6 +629,7 @@ details.gnx > summary { list-style: none; cursor: pointer; padding: 12px 14px; f
 details.gnx > summary::-webkit-details-marker { display: none; }
 details.gnx > .gbox { border: 0; margin: 0; }
 .tt-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.tt-sl { flex: 1; min-width: 0; font-weight: 700; }
 .tt-sel { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; padding: 2px 0; }
 .tt-sel .chip { flex: none; white-space: nowrap; }
 .tt-mini { width: 38px; height: 38px; }
@@ -7962,10 +7963,10 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     var sel = lista.filter(function (x) { return x.k === G.rkT; })[0];
     var vh = gValdHtml(), abre = G.tesAdd || G.tesM || G.tesA;
     var top = gPendHtml() +
-      '<div class="tt-bar"><div class="tt-sel" role="group" aria-label="Escolher o teste">' + lista.map(function (x) { return '<button type="button" class="chip" data-act="rk-test" data-t="' + esc(x.k) + '" aria-pressed="' + (x.k === G.rkT) + '">' + esc(x.k) + '</button>'; }).join('') + '</div>' +
+      '<div class="tt-bar"><select class="sel tt-sl" id="rk-test" aria-label="Escolher o teste">' + lista.map(function (x) { return '<option value="' + esc(x.k) + '"' + (x.k === G.rkT ? ' selected' : '') + '>' + esc(x.k) + '</option>'; }).join('') + '</select>' +
       '<button type="button" class="tt-plus" data-act="tes-novo" aria-label="Adicionar teste" aria-expanded="' + (!!abre) + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>' +
       (sel ? sel.html : '<p class="note">Ainda não há testes com ranking.</p>') +
-      (vh ? '<details class="gnx"><summary>Importar avaliações da VALD</summary>' + vh + '</details>' : '');
+      (vh ? '<details class="gnx"' + (VD.rows || VD.msg ? ' open' : '') + '><summary>Importar avaliações da VALD</summary>' + vh + '</details>' : '');
     el.innerHTML = top + '<details class="gnx" id="g-tes-form"' + (abre ? ' open' : '') + '><summary>Adicionar teste</summary>' + h + '</div></details>';
   }
 
@@ -8231,6 +8232,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   $('#g-testes').addEventListener('change', function (e) {
     if (e.target.id === 'vald-file') { vSetFile(e.target.files && e.target.files[0]); return; }
     if (e.target.getAttribute && e.target.getAttribute('data-vsel') != null) { var vr = VD.rows[+e.target.getAttribute('data-vsel')], vv = e.target.value; vr.skip = vv === '-'; vr.aid = vv === '-' ? '' : vv; gRenderTes(); return; }
+    if (e.target.id === 'rk-test') { G.rkT = e.target.value; gRenderTes(); return; }
     if (e.target.id === 'gt-atl') { G.tesA = e.target.value; G.tesN = ''; gRenderTes(); }
     else if (e.target.id === 'gt-un') G.tesU = e.target.value;
     else if (e.target.id === 'gf-ex') {
