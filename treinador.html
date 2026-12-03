@@ -4577,6 +4577,227 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   var ONSECS = [['semana', 'Esta semana'], ['alunos', 'Alunos'], ['macro', 'Macro'], ['plano', 'Planear'], ['planos', 'Ver planos'], ['registar', 'Registar sessão'], ['pagamentos', 'Pagamentos'], ['dados', 'Dados'], ['evolucao', 'Evolução'], ['testes', 'Testes'], ['rep', 'Relatório']];
   var ONG = { alunos: 'atletas', macro: 'macro', plano: 'plano', planos: 'planos', registar: 'registar', pagamentos: 'pagamentos', evolucao: 'evolucao', testes: 'testes' };
   function liveOnSet(k) { ONSUB = k; lsSet('alvo.osub', k); document.querySelectorAll('#o-tabs [data-o2]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-o2') === ONSUB)); }); }
+  /* ---------- Excel de relatório visual: uma folha de gráficos por atleta ---------- */
+  var XR_ST = { n: 0, h: 1, t: 2, g: 3, a: 4, r: 5, o: 6, m: 7, b: 8, x: 9, kg: 10, ka: 11, kr: 12, kn: 13, kl: 14 };
+  function xrSheet(name) { return { name: name, cells: {}, w: [], charts: [], merges: [], hid: [], dc: 26, maxR: 0, maxC: 0, endRow: 7 }; }
+  function xrSet(S, r, c, v, st) { if (v === null || v === undefined || v === '') { if (st) S.cells[r + ',' + c] = { s: st }; } else S.cells[r + ',' + c] = { v: v, s: st || 0 }; if (r > S.maxR) S.maxR = r; if (c > S.maxC) S.maxC = c; }
+  function xrSheetXml(S) {
+    var rows = {}; Object.keys(S.cells).forEach(function (k) { var p = k.split(','); (rows[p[0]] = rows[p[0]] || []).push(+p[1]); });
+    var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="20" customHeight="1"/><cols>' +
+      S.w.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') +
+      S.hid.map(function (c) { return '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="11" hidden="1" customWidth="1"/>'; }).join('') + '</cols><sheetData>';
+    Object.keys(rows).map(Number).sort(function (a, b) { return a - b; }).forEach(function (r) {
+      x += '<row r="' + r + '"' + (r === 5 ? ' ht="30" customHeight="1"' : '') + '>';
+      rows[r].sort(function (a, b) { return a - b; }).forEach(function (c) {
+        var o = S.cells[r + ',' + c], ref = xlsxCol(c) + r, a = o.s ? ' s="' + o.s + '"' : '', v = o.v;
+        if (v === undefined) x += '<c r="' + ref + '"' + a + '/>';
+        else if (typeof v === 'number' && isFinite(v)) x += '<c r="' + ref + '"' + a + '><v>' + v + '</v></c>';
+        else x += '<c r="' + ref + '"' + a + ' t="inlineStr"><is><t xml:space="preserve">' + xlsxEsc(v) + '</t></is></c>';
+      });
+      x += '</row>';
+    });
+    x += '</sheetData>';
+    if (S.merges.length) x += '<mergeCells count="' + S.merges.length + '">' + S.merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>';
+    return x + '<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>' + (S.charts.length ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
+  }
+  /* o: {tipo:'line'|'bar', titulo, cats:[...], series:[{nome, vals:[...], cor, dash}], min, max, unidade, anchor} */
+  function xrAddChart(S, o) {
+    var n = S.charts.length, c0 = S.dc; S.dc += 1 + o.series.length;
+    for (var k = 0; k < 1 + o.series.length; k++) S.hid.push(c0 + k);
+    xrSet(S, 3, c0, 'Datas', XR_ST.m); o.series.forEach(function (s, i) { xrSet(S, 3, c0 + 1 + i, s.nome, XR_ST.m); });
+    o.cats.forEach(function (c, r) { xrSet(S, 4 + r, c0, c, 0); o.series.forEach(function (s, i) { var v = s.vals[r]; if (v !== null && v !== undefined) xrSet(S, 4 + r, c0 + 1 + i, v, 0); }); });
+    o.c0 = c0; o.r0 = 4; o.r1 = 3 + o.cats.length;
+    o.anchor = o.anchor || { x0: (n % 2) * 10, y0: 6 + Math.floor(n / 2) * 17, x1: (n % 2) * 10 + 9, y1: 6 + Math.floor(n / 2) * 17 + 16 };
+    if (o.anchor.y1 + 1 > S.endRow) S.endRow = o.anchor.y1 + 2;
+    S.charts.push(o);
+  }
+  function xrChartXml(sh, ch) {
+    var q = "'" + sh.replace(/'/g, "''") + "'!", bar = ch.tipo === 'bar';
+    function ser(i, s) {
+      var L = xlsxCol(ch.c0 + 1 + i), cat = xlsxCol(ch.c0), ln = s.dash ? 15875 : 28575;
+      return '<c:ser><c:idx val="' + i + '"/><c:order val="' + i + '"/><c:tx><c:v>' + xlsxEsc(s.nome) + '</c:v></c:tx><c:spPr>' +
+        (bar ? '<a:solidFill><a:srgbClr val="' + s.cor + '"/></a:solidFill>' : '<a:ln w="' + ln + '" cap="rnd"><a:solidFill><a:srgbClr val="' + s.cor + '"/></a:solidFill>' + (s.dash ? '<a:prstDash val="dash"/>' : '') + '<a:round/></a:ln>') + '</c:spPr>' +
+        (bar ? '<c:invertIfNegative val="0"/>' : '<c:marker><c:symbol val="' + (s.dash ? 'none' : 'circle') + '"/>' + (s.dash ? '' : '<c:size val="6"/><c:spPr><a:solidFill><a:srgbClr val="' + s.cor + '"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr>') + '</c:marker>') +
+        '<c:cat><c:strRef><c:f>' + xlsxEsc(q + '$' + cat + '$' + ch.r0 + ':$' + cat + '$' + ch.r1) + '</c:f></c:strRef></c:cat><c:val><c:numRef><c:f>' + xlsxEsc(q + '$' + L + '$' + ch.r0 + ':$' + L + '$' + ch.r1) + '</c:f></c:numRef></c:val>' + (bar ? '' : '<c:smooth val="0"/>') + '</c:ser>';
+    }
+    var series = ch.series.map(function (s, i) { return ser(i, s); }).join('');
+    var plot = bar ? '<c:barChart><c:barDir val="' + (ch.horiz ? 'bar' : 'col') + '"/><c:grouping val="clustered"/><c:varyColors val="0"/>' + series + '<c:gapWidth val="50"/><c:overlap val="100"/><c:axId val="111"/><c:axId val="222"/></c:barChart>'
+      : '<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>' + series + '<c:marker val="1"/><c:axId val="111"/><c:axId val="222"/></c:lineChart>';
+    var multi = ch.series.filter(function (s) { return !s.dash; }).length > 1 || ch.legenda;
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="1100" b="1"/></a:pPr><a:r><a:rPr lang="pt-PT" sz="1100" b="1"/><a:t>' + xlsxEsc(ch.titulo) + '</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>' + plot +
+      '<c:catAx><c:axId val="111"/><c:scaling><c:orientation val="' + (ch.horiz ? 'maxMin' : 'minMax') + '"/></c:scaling><c:delete val="0"/><c:axPos val="' + (ch.horiz ? 'l' : 'b') + '"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="B8C2C7"/></a:solidFill></a:ln></c:spPr><c:txPr><a:bodyPr rot="' + (ch.horiz ? '0' : '-2700000') + '"/><a:p><a:pPr><a:defRPr sz="800"/></a:pPr><a:endParaRPr lang="pt-PT"/></a:p></c:txPr><c:crossAx val="222"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>' +
+      '<c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/>' + (ch.max != null ? '<c:max val="' + ch.max + '"/>' : '') + (ch.min != null ? '<c:min val="' + ch.min + '"/>' : '') + '</c:scaling><c:delete val="0"/><c:axPos val="' + (ch.horiz ? 'b' : 'l') + '"/><c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="E3E8EA"/></a:solidFill></a:ln></c:spPr></c:majorGridlines><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:p><a:pPr><a:defRPr sz="800"/></a:pPr><a:endParaRPr lang="pt-PT"/></a:p></c:txPr><c:crossAx val="111"/><c:crosses val="' + (ch.horiz ? 'max' : 'autoZero') + '"/><c:crossBetween val="between"/></c:valAx></c:plotArea>' +
+      (multi ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' : '') + '<c:plotVisOnly val="0"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>';
+  }
+  function xrDrawXml(S) {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' + S.charts.map(function (ch, i) {
+      var a = ch.anchor;
+      return '<xdr:twoCellAnchor><xdr:from><xdr:col>' + a.x0 + '</xdr:col><xdr:colOff>60000</xdr:colOff><xdr:row>' + a.y0 + '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>' + a.x1 + '</xdr:col><xdr:colOff>400000</xdr:colOff><xdr:row>' + a.y1 + '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="' + (i + 2) + '" name="Gráfico ' + (i + 1) + '"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId' + (i + 1) + '"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>';
+    }).join('') + '</xdr:wsDr>';
+  }
+  function xrBuild(sheets) {
+    var R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', P = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', f = [], nc = 0, nd = 0, ct = '';
+    sheets.forEach(function (S, i) {
+      ct += '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+      if (S.charts.length) { nd++; S.nd = nd; ct += '<Override PartName="/xl/drawings/drawing' + nd + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'; S.charts.forEach(function (c) { nc++; c.n = nc; ct += '<Override PartName="/xl/charts/chart' + nc + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>'; }); }
+    });
+    f.push({ n: '[Content_Types].xml', d: P + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + ct + '</Types>' });
+    f.push({ n: '_rels/.rels', d: P + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>' });
+    f.push({ n: 'xl/workbook.xml', d: P + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '"><sheets>' + sheets.map(function (S, i) { return '<sheet name="' + xlsxEsc(S.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>' });
+    f.push({ n: 'xl/_rels/workbook.xml.rels', d: P + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (S, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + R + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="' + R + '/styles" Target="styles.xml"/></Relationships>' });
+    var fills = ['none', 'gray125', 'E7ECEA', 'DCEFE2', 'F8E9D2', 'F8DEDB', 'FBEFC0', 'F2F5F4'];
+    function xf(font, fill, al) { return '<xf numFmtId="0" fontId="' + font + '" fillId="' + fill + '" borderId="0" xfId="0" applyFont="1" applyFill="1"' + (al ? ' applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' : '/>'); }
+    f.push({ n: 'xl/styles.xml', d: P + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="7"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F727C"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFB3261E"/><name val="Calibri"/></font><font><b/><sz val="18"/><name val="Calibri"/></font><font><sz val="9"/><color rgb="FF5F727C"/><name val="Calibri"/></font></fonts><fills count="8">' +
+      fills.map(function (c, i) { return i < 2 ? '<fill><patternFill patternType="' + c + '"/></fill>' : '<fill><patternFill patternType="solid"><fgColor rgb="FF' + c + '"/><bgColor indexed="64"/></patternFill></fill>'; }).join('') +
+      '</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="15">' +
+      xf(0, 0) + xf(1, 2) + xf(2, 0) + xf(0, 3) + xf(0, 4) + xf(0, 5) + xf(1, 6) + xf(3, 0) + xf(1, 0) + xf(4, 0) + xf(5, 3, 1) + xf(5, 4, 1) + xf(5, 5, 1) + xf(5, 7, 1) + xf(6, 7, 1) + '</cellXfs></styleSheet>' });
+    sheets.forEach(function (S, i) {
+      f.push({ n: 'xl/worksheets/sheet' + (i + 1) + '.xml', d: xrSheetXml(S) });
+      if (S.charts.length) {
+        f.push({ n: 'xl/worksheets/_rels/sheet' + (i + 1) + '.xml.rels', d: P + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/drawing" Target="../drawings/drawing' + S.nd + '.xml"/></Relationships>' });
+        f.push({ n: 'xl/drawings/drawing' + S.nd + '.xml', d: xrDrawXml(S) });
+        f.push({ n: 'xl/drawings/_rels/drawing' + S.nd + '.xml.rels', d: P + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + S.charts.map(function (c, k) { return '<Relationship Id="rId' + (k + 1) + '" Type="' + R + '/chart" Target="../charts/chart' + c.n + '.xml"/>'; }).join('') + '</Relationships>' });
+        S.charts.forEach(function (c) { f.push({ n: 'xl/charts/chart' + c.n + '.xml', d: xrChartXml(S.name, c) }); });
+      }
+    });
+    return zipStore(f);
+  }
+  function xrNome(n, usados) { var b = String(n || 'Atleta').replace(/[\\\/?*\[\]:]/g, ' ').trim().slice(0, 28) || 'Atleta', k = b, i = 2; while (usados[k.toLowerCase()]) k = b.slice(0, 26) + ' ' + i++; usados[k.toLowerCase()] = 1; return k; }
+  function xrDt(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4); }
+  function xrVal(x) { return x.unidade === 'tempo' ? eqTesVal(x) : +x.valor; }
+  function xrUni(t) { return t.nome.indexOf('(') < 0 && t.unidade && t.unidade !== 'tempo' && t.unidade !== 'outro' ? ' (' + (t.unidade === 'wkg' ? 'W/kg' : t.unidade === 'ms' ? 'm/s' : t.unidade) + ')' : (t.unidade === 'tempo' ? ' (s)' : ''); }
+  function xrF(v) { return String(Math.round(v * 100) / 100).replace('.', ','); }
+  /* opts: { fil, sufixo, dias, secs:{testes,well,pse,rank,forca,notas}, porAssunto } */
+  function liveRelExport(b, opts) {
+    var rot = b.textContent; b.disabled = true; b.textContent = 'A preparar…';
+    Promise.all([
+      tGet('testes', 'select=atleta_id,data,nome,valor,unidade,melhor,validado,origem&order=data,id').catch(function () { return []; }),
+      tGet('atletas', 'select=id,nome,modalidade,grupo,ativo,genero&order=nome,id').catch(function () { return []; })
+    ]).then(function (r) {
+      var tes = (r[0] || []).filter(function (t) { return t.validado !== false; }), gen = {}, info = {};
+      (r[1] || []).forEach(function (a) { gen[a.id] = a.genero; info[a.id] = a; });
+      var hoje = localISO(), de = opts.dias ? isoAdd(hoje, -opts.dias + 1) : '0000-00-00', i0 = Math.max(0, opts.dias ? fromISO(de) : 0);
+      var L = ATLETAS.filter(function (a) { return a.id && info[a.id] && a.g !== 'pt' && info[a.id].grupo !== 'pt' && info[a.id].ativo !== false && opts.fil(info[a.id]); })
+        .sort(function (x, y) { return String(x.m).localeCompare(String(y.m), 'pt') || x.n.localeCompare(y.n, 'pt'); });
+      if (!L.length) { b.textContent = rot; b.disabled = false; alert('Não há atletas para exportar com esta escolha.'); return; }
+      var usados = {}, sheets = [], porAt = {};
+      tes.forEach(function (t) { (porAt[t.atleta_id] = porAt[t.atleta_id] || []).push(t); });
+      function grupos(aid) { var g = {}, o = []; (porAt[aid] || []).forEach(function (t) { var k = t.nome + '|' + t.unidade; if (!g[k]) { g[k] = []; o.push(k); } g[k].push(t); }); o.sort(function (x, y) { return g[y][g[y].length - 1].data < g[x][g[x].length - 1].data ? -1 : 1; }); return { g: g, o: o }; }
+      function kpi(S, c, rot2, val, st) { xrSet(S, 4, c, rot2, XR_ST.kl); xrSet(S, 4, c + 1, undefined, XR_ST.kl); xrSet(S, 5, c, val, st); xrSet(S, 5, c + 1, undefined, st); S.merges.push(xlsxCol(c) + '4:' + xlsxCol(c + 1) + '4', xlsxCol(c) + '5:' + xlsxCol(c + 1) + '5'); }
+      L.forEach(function (a) {
+        var S = xrSheet(xrNome(a.n, usados)); S.w = []; for (var q = 0; q < 20; q++) S.w.push(10);
+        xrSet(S, 1, 0, a.n + ' · ' + a.m, XR_ST.t); xrSet(S, 2, 0, 'Exportado em ' + xrDt(hoje) + (opts.dias ? ' · últimos ' + opts.dias + ' dias' : ' · toda a época'), XR_ST.m);
+        /* cartões */
+        var wl = null, wd = 0, pses = [], ua7 = 0, semW = 0;
+        for (var i = i0; i <= TODAY_I; i++) { var rc = a.rec[i]; if (!rc) continue; if (rc.w) { wl = sum(rc.w); } rc.ses.forEach(function (s) { if (i > TODAY_I - 28 && s.pse != null) pses.push(+s.pse); }); if (i > TODAY_I - 7) { rc.ses.forEach(function (s) { ua7 += s.ua || 0; }); if (!rc.w) semW++; } }
+        kpi(S, 0, 'Wellness (último)', wl == null ? '–' : wl, wl == null ? XR_ST.kn : wl <= 8 ? XR_ST.kg : wl < 14 ? XR_ST.ka : XR_ST.kr);
+        var pm = pses.length ? sum(pses) / pses.length : null;
+        kpi(S, 3, 'PSE média (4 sem.)', pm == null ? '–' : Math.round(pm * 10) / 10, pm == null ? XR_ST.kn : pm < 5 ? XR_ST.kg : pm < 8 ? XR_ST.ka : XR_ST.kr);
+        kpi(S, 6, 'Carga 7 dias (UA)', ua7 || '–', XR_ST.kn);
+        kpi(S, 9, 'Dias sem wellness (7 d)', semW, semW === 0 ? XR_ST.kg : semW <= 2 ? XR_ST.ka : XR_ST.kr);
+        /* wellness */
+        if (opts.secs.well) {
+          var cs = [], vs = [], p = null; for (var j = i0; j <= TODAY_I; j++) if (a.rec[j] && a.rec[j].w) { p = j; break; }
+          if (p != null) { for (var j2 = p; j2 <= TODAY_I; j2++) { cs.push(xrDt(toISO(j2))); vs.push(a.rec[j2] && a.rec[j2].w ? sum(a.rec[j2].w) : null); }
+            xrAddChart(S, { tipo: 'line', titulo: 'Wellness (4 a 20, menor é melhor) · quebras = sem registo', cats: cs, min: 4, max: 20, series: [{ nome: 'Índice', vals: vs, cor: '16803F' }, { nome: 'Limite verde (8)', vals: cs.map(function () { return 8; }), cor: 'A85F00', dash: 1 }, { nome: 'Limite vermelho (14)', vals: cs.map(function () { return 14; }), cor: 'B3261E', dash: 1 }], legenda: 1 }); }
+        }
+        /* PSE por sessão (cor pelo valor) e carga semanal */
+        if (opts.secs.pse) {
+          var pc = [], pg = [], pa = [], pr = [], wk = {}, wo = [];
+          for (var k = i0; k <= TODAY_I; k++) { var rr = a.rec[k]; if (!rr || !rr.ses.length) continue; var ps = rr.ses.filter(function (s) { return s.pse != null; }).map(function (s) { return +s.pse; }); if (ps.length) { var m = sum(ps) / ps.length; pc.push(xrDt(toISO(k))); pg.push(m < 5 ? m : null); pa.push(m >= 5 && m < 8 ? m : null); pr.push(m >= 8 ? m : null); }
+            var dw = new Date(START + k * DAY).getUTCDay(), k0 = k - ((dw + 6) % 7); if (wk[k0] == null) { wk[k0] = 0; wo.push(k0); } rr.ses.forEach(function (s) { wk[k0] += s.ua || 0; }); }
+          if (pc.length) xrAddChart(S, { tipo: 'bar', titulo: 'PSE por dia (verde < 5 · amarelo 5–7 · vermelho ≥ 8)', cats: pc, min: 0, max: 10, series: [{ nome: 'Leve', vals: pg, cor: '3FA45E' }, { nome: 'Moderada', vals: pa, cor: 'E0A030' }, { nome: 'Dura', vals: pr, cor: 'D0463C' }], legenda: 1 });
+          if (wo.length) xrAddChart(S, { tipo: 'bar', titulo: 'Carga por semana (UA = PSE × minutos)', cats: wo.map(function (k0) { return xrDt(toISO(k0)); }), series: [{ nome: 'UA', vals: wo.map(function (k0) { return wk[k0]; }), cor: '16803F' }] });
+        }
+        /* evolução dos testes: um gráfico por teste */
+        if (opts.secs.testes && !opts.porAssunto) {
+          var G = grupos(a.id), nt = 0;
+          G.o.forEach(function (k) {
+            if (nt >= 8) return; var Lx = G.g[k], dentro = Lx.filter(function (t) { return t.data >= de; }); if (dentro.length < 2) dentro = Lx.slice(-6); if (dentro.length < 2) return; nt++;
+            var last = Lx[Lx.length - 1], prev = Lx[Lx.length - 2], menos = last.melhor === 'menos', vs2 = Lx.map(function (t) { return +t.valor; }), best = menos ? Math.min.apply(null, vs2) : Math.max.apply(null, vs2), d = +last.valor - +prev.valor;
+            xrAddChart(S, { tipo: 'line', titulo: last.nome + xrUni(last) + ' · último ' + xrF(+last.valor) + ' (' + (d > 0 ? '+' : '') + xrF(d) + ' vs anterior) · melhor ' + xrF(best), cats: dentro.map(function (t) { return xrDt(t.data); }),
+              series: [{ nome: 'Resultado', vals: dentro.map(function (t) { return +t.valor; }), cor: ((menos ? d < 0 : d > 0) || d === 0) ? '16803F' : 'D0463C' }, { nome: 'Melhor ★', vals: dentro.map(function () { return best; }), cor: 'B58900', dash: 1 }], legenda: 1 });
+          });
+        }
+        /* evolução das cargas */
+        if (opts.secs.forca) {
+          var gr = [];
+          Object.keys(a.loads).forEach(function (n) { var by = {}; (a.loads[n] || []).forEach(function (pt) { if (toISO(pt.x) >= de) (by[pt.reps || 0] = by[pt.reps || 0] || []).push(pt); }); Object.keys(by).forEach(function (rp) { if (by[rp].length >= 2) gr.push({ n: n, rp: rp, L: by[rp] }); }); });
+          gr.sort(function (x, y) { return y.L.length - x.L.length; }).slice(0, 6).forEach(function (g) {
+            var ys = g.L.map(function (q) { return q.y; }), best = Math.max.apply(null, ys), u = ys[ys.length - 1] - ys[0];
+            xrAddChart(S, { tipo: 'line', titulo: g.n + (+g.rp ? ' · ' + g.rp + ' reps' : '') + ' (kg) · ' + (u >= 0 ? '+' : '') + xrF(u) + ' no período · melhor ' + xrF(best), cats: g.L.map(function (q) { return xrDt(toISO(q.x)); }),
+              series: [{ nome: 'Carga (kg)', vals: ys, cor: '16803F' }, { nome: 'Melhor ★', vals: ys.map(function () { return best; }), cor: 'B58900', dash: 1 }], legenda: 1 });
+          });
+        }
+        if (opts.secs.notas) {
+          var nr = S.endRow + 1; xrSet(S, nr, 0, 'Notas e lesões', XR_ST.b); nr++;
+          ((RAWD && RAWD.D.notas) || []).filter(function (n) { return n.atleta_id === a.id && n.data >= de; }).forEach(function (n) { xrSet(S, nr, 0, xrDt(n.data), XR_ST.n); xrSet(S, nr, 1, (n.motivo || '') + (n.nota ? ' — ' + n.nota : ''), 0); nr++; });
+        }
+        sheets.push(S);
+      });
+      if (opts.secs.testes && opts.porAssunto) {
+        var nomes = {}; L.forEach(function (a) { (porAt[a.id] || []).forEach(function (t) { nomes[t.nome + '|' + t.unidade] = 1; }); });
+        Object.keys(nomes).sort().forEach(function (k) {
+          var S3 = xrSheet(xrNome('Teste ' + k.split('|')[0], usados)); for (var q = 0; q < 20; q++) S3.w.push(10);
+          var R2 = []; L.forEach(function (a) { var Lx = (porAt[a.id] || []).filter(function (t) { return t.nome + '|' + t.unidade === k; }); if (Lx.length) R2.push({ a: a, t: Lx[Lx.length - 1] }); });
+          var menos = R2[0].t.melhor === 'menos'; R2.sort(function (x, y) { return menos ? +x.t.valor - +y.t.valor : +y.t.valor - +x.t.valor; });
+          xrSet(S3, 1, 0, k.split('|')[0] + xrUni(R2[0].t), XR_ST.t); xrSet(S3, 2, 0, 'Último resultado de cada atleta, do melhor para o pior', XR_ST.m);
+          xrAddChart(S3, { tipo: 'bar', horiz: 1, titulo: 'Último resultado', cats: R2.map(function (x) { return x.a.n + (gen[x.a.id] ? ' (' + gen[x.a.id] + ')' : ''); }), series: [{ nome: 'Resultado', vals: R2.map(function (x) { return +x.t.valor; }), cor: '16803F' }], anchor: { x0: 0, y0: 4, x1: 12, y1: 4 + Math.max(14, R2.length * 2 + 4) } });
+          sheets.push(S3);
+        });
+      }
+      if (opts.secs.rank) {
+        var S2 = xrSheet('Rankings'); S2.w = [8, 28, 14, 12]; xrSet(S2, 1, 0, 'Rankings por modalidade e género', XR_ST.t); var r = 3;
+        var mods = []; L.forEach(function (a) { if (mods.indexOf(a.m) < 0) mods.push(a.m); });
+        mods.forEach(function (m) {
+          var ids = L.filter(function (a) { return a.m === m; }), cont = {};
+          ids.forEach(function (a) { (porAt[a.id] || []).forEach(function (t) { cont[t.nome + '|' + t.unidade] = (cont[t.nome + '|' + t.unidade] || 0) + 1; }); });
+          Object.keys(cont).sort(function (x, y) { return cont[y] - cont[x]; }).forEach(function (k) {
+            [['F', 'Feminino'], ['M', 'Masculino']].forEach(function (g) {
+              var last = {}; ids.forEach(function (a) { if (gen[a.id] !== g[0]) return; var arr = (porAt[a.id] || []).filter(function (t) { return t.nome + '|' + t.unidade === k; }); if (arr.length) last[a.id] = arr[arr.length - 1]; });
+              var R3 = Object.keys(last).map(function (id) { return { a: ids.filter(function (z) { return z.id === id; })[0], t: last[id] }; });
+              if (R3.length < 2) return;
+              var menos = R3[0].t.melhor === 'menos'; R3.sort(function (x, y) { return menos ? +x.t.valor - +y.t.valor : +y.t.valor - +x.t.valor; });
+              xrSet(S2, r, 0, m + ' · ' + g[1] + ' · ' + R3[0].t.nome + xrUni(R3[0].t), XR_ST.b); r++;
+              R3.forEach(function (x, i) { var st = i === 0 ? XR_ST.o : 0; xrSet(S2, r, 0, i + 1, st); xrSet(S2, r, 1, x.a.n, st); xrSet(S2, r, 2, xrVal(x.t), st); xrSet(S2, r, 3, xrDt(x.t.data), XR_ST.n); r++; });
+              r++;
+            });
+          });
+        });
+        if (r === 3) xrSet(S2, 3, 0, 'Sem testes suficientes (é preciso pelo menos 2 atletas do mesmo género com o mesmo teste).', XR_ST.m);
+        sheets.push(S2);
+      }
+      var blob = new Blob(xrBuild(sheets), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      var u = URL.createObjectURL(blob), el = document.createElement('a'), d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
+      el.href = u; el.download = '1pc-' + opts.sufixo + '-' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '.xlsx'; document.body.appendChild(el); el.click(); el.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      b.textContent = rot; b.disabled = false; alert('Excel criado com ' + L.length + (L.length === 1 ? ' atleta' : ' atletas') + '.');
+    }).catch(function (e) { b.textContent = rot; b.disabled = false; alert('A exportação falhou. Tenta outra vez.'); if (window.console) console.error(e); });
+  }
+  function liveClubeExport(b, campos, fil) {
+    var rot = b.textContent; b.disabled = true; b.textContent = 'A preparar…';
+    var COL = { nome: ['Nome', 'nome'], nascimento: ['Nascimento', 'nascimento'], genero: ['Género', 'genero'], modalidade: ['Modalidade', 'modalidade'], email: ['Email', 'email'], objetivo: ['Objetivo', 'objetivo'], limitacoes: ['Limitações', 'limitacoes'] };
+    var sel = campos.filter(function (c) { return COL[c]; });
+    tGet('atletas', 'select=' + ['id', 'grupo', 'ativo'].concat(sel.map(function (c) { return COL[c][1]; })).join(',') + '&order=nome,id').catch(function () { return tGet('atletas', 'select=id,grupo,ativo,nome,modalidade&order=nome,id').catch(function () { return []; }); }).then(function (rows) {
+      rows = (rows || []).filter(function (a) { return a.grupo !== 'pt' && a.ativo !== false && fil(a); });
+      var S = xrSheet('Registo do clube'); S.w = sel.map(function () { return 24; });
+      xrSet(S, 1, 0, 'Registo de atletas', XR_ST.t); sel.forEach(function (c, i) { xrSet(S, 3, i, COL[c][0], XR_ST.h); });
+      rows.forEach(function (a, r) { sel.forEach(function (c, i) { var v = a[COL[c][1]]; if (c === 'nascimento' && v) v = xrDt(String(v)); xrSet(S, 4 + r, i, v == null ? '' : v, 0); }); });
+      var blob = new Blob(xrBuild([S]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), u = URL.createObjectURL(blob), el = document.createElement('a');
+      el.href = u; el.download = '1pc-registo-clube-' + localISO() + '.xlsx'; document.body.appendChild(el); el.click(); el.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      b.textContent = rot; b.disabled = false; alert('Registo criado com ' + rows.length + ' atletas.');
+    });
+  }
+  function liveRelBtn(b) {
+    var q = function (id) { return document.getElementById(id); }, esc1 = q('xr-esc').value, per = +q('xr-per').value;
+    var fil = esc1 === '*' ? function () { return true; } : esc1.indexOf('a:') === 0 ? function (a) { return a.id === esc1.slice(2); } : function (a) { return a.modalidade === esc1.slice(2); };
+    var nome = esc1 === '*' ? 'todas' : esc1.slice(2).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'atleta';
+    if (b.getAttribute('data-exp') === 'clube') {
+      var cps = ['nome', 'nascimento', 'genero', 'modalidade', 'email', 'objetivo', 'limitacoes'].filter(function (c) { return q('xr-c-' + c).checked; });
+      liveClubeExport(b, cps, fil); return;
+    }
+    liveRelExport(b, { fil: fil, sufixo: 'relatorio-' + nome, dias: per, porAssunto: q('xr-org').value === 't', secs: { pse: q('xr-s-pse').checked, testes: q('xr-s-testes').checked, well: q('xr-s-well').checked, rank: q('xr-s-rank').checked, forca: q('xr-s-forca').checked, notas: q('xr-s-notas').checked } });
+  }
+
   function liveExpBtn(b) {
     var k = b.getAttribute('data-exp'), m = b.getAttribute('data-m') || '';
     var f = k === 'tudo' ? null : k === 'pt' ? { sufixo: 'online-training', fn: function (a) { return a.grupo === 'pt'; } }
@@ -4680,7 +4901,18 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   function liveExpMontar() {
     var el = document.getElementById('t-expl'); if (!el) return;
     var mods = {}; ((RAWD && RAWD.D.atletas) || []).forEach(function (a) { if (a.grupo !== 'pt' && a.modalidade) mods[a.modalidade] = 1; });
-    var h = '<p class="small" style="margin:0">Exportar dados (Excel)</p>' +
+    var ats = ATLETAS.filter(function (a) { return a.g !== 'pt'; }).sort(function (a, b) { return a.n.localeCompare(b.n, 'pt'); });
+    var cb = function (id, t, on) { return '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> ' + t + '</label>'; };
+    var rel = '<div class="panel" style="display:grid;gap:8px"><b>Relatório visual em Excel (gráficos, uma folha por atleta)</b>' +
+      '<select id="xr-esc" aria-label="Quem"><option value="*">Todas as modalidades</option>' + Object.keys(mods).sort().map(function (m) { return '<option value="m:' + esc(m) + '">' + esc(m) + '</option>'; }).join('') + '<optgroup label="Um atleta">' + ats.map(function (a) { return '<option value="a:' + esc(a.id) + '">' + esc(a.n) + '</option>'; }).join('') + '</optgroup></select>' +
+      '<select id="xr-per" aria-label="Período"><option value="28">Últimas 4 semanas</option><option value="56">Últimas 8 semanas</option><option value="84">Últimas 12 semanas</option><option value="0">Toda a época</option></select>' +
+      '<select id="xr-org" aria-label="Organizar"><option value="a">Organizar por atleta</option><option value="t">Organizar por teste</option></select>' +
+      cb('xr-s-testes', 'Evolução dos testes', 1) + cb('xr-s-forca', 'Evolução das cargas', 1) + cb('xr-s-well', 'Wellness', 1) + cb('xr-s-pse', 'PSE e carga semanal', 1) + cb('xr-s-rank', 'Rankings por género', 1) + cb('xr-s-notas', 'Notas e lesões', 0) +
+      '<button type="button" data-exp="rel">Criar Excel</button></div>' +
+      '<div class="panel" style="display:grid;gap:8px"><b>Registo do clube</b><span class="small">Peso e PIN nunca saem. Online training fica de fora.</span>' +
+      cb('xr-c-nome', 'Nome', 1) + cb('xr-c-nascimento', 'Nascimento', 1) + cb('xr-c-genero', 'Género', 1) + cb('xr-c-modalidade', 'Modalidade', 1) + cb('xr-c-email', 'Email', 1) + cb('xr-c-objetivo', 'Objetivo', 0) + cb('xr-c-limitacoes', 'Limitações', 0) +
+      '<button type="button" data-exp="clube">Criar registo</button></div>';
+    var h = rel + '<p class="small" style="margin:0">Exportar dados brutos (Excel)</p>' +
       '<button type="button" data-exp="pt">Online training</button>' +
       '<button type="button" data-exp="out">Outras modalidades (todas)</button>' +
       Object.keys(mods).sort().map(function (m) { return '<button type="button" data-exp="mod" data-m="' + esc(m) + '">' + esc(m) + '</button>'; }).join('') +
@@ -4713,7 +4945,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       var r = e.target.closest('[data-aco]'); if (r) { ACO = ACO === r.getAttribute('data-aco') ? '' : r.getAttribute('data-aco'); acRender(); }
     });
     ms.addEventListener('click', function (e) {
-      var xb = e.target.closest('[data-exp]'); if (xb) { liveExpBtn(xb); return; }
+      var xb = e.target.closest('[data-exp]'); if (xb) { var kx = xb.getAttribute('data-exp'); if (kx === 'rel' || kx === 'clube') liveRelBtn(xb); else liveExpBtn(xb); return; }
       var mb = e.target.closest('[data-mais]'); if (mb) { maisIr(mb.getAttribute('data-mais')); window.scrollTo(0, 0); return; }
       var ab = e.target.closest('[data-acc]'); if (ab) { accClick(ab); return; }
       var b = e.target.closest('[data-t2]'); if (b) { TAB = b.getAttribute('data-t2'); lsSet('alvo.tab', TAB); applyTab(); window.scrollTo(0, 0); return; }
