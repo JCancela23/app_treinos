@@ -4763,6 +4763,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     var p = document.createElement('div'); p.className = 'panel'; p.id = 'p-equipa'; p.hidden = true; v.insertBefore(p, ref);
     p.addEventListener('click', function (e) {
       var m = e.target.closest('[data-eqm]'); if (m) { var x = m.getAttribute('data-eqm'); if (x === '__online') { TAB = 'online'; lsSet('alvo.tab', TAB); applyTab(); window.scrollTo(0, 0); return; } EQ.m = x; EQ.w = null; EQ.tk = ''; equipaRender(); return; }
+      if (e.target.closest('[data-eqrep]')) { DSUB = 'p-rep'; lsSet('alvo.dsub2', DSUB); applyTab(); window.scrollTo(0, 0); var rg = $('#rs-go'); if (rg) rg.click(); return; }
       var ra = e.target.closest('[data-eqa]'); if (ra) { var fa = $('#f-atleta'); if (fa) { fa.value = ra.getAttribute('data-eqa'); fa.dispatchEvent(new Event('change', { bubbles: true })); } DSUB = 'resumo'; lsSet('alvo.dsub2', DSUB); applyTab(); window.scrollTo(0, 0); return; }
       var w = e.target.closest('[data-eqw]'); if (w) { EQ.w = +w.getAttribute('data-eqw'); equipaRender(); return; }
     });
@@ -4865,7 +4866,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       }
     }
     p.innerHTML = seg +
-      '<header><div><p class="kicker">Semana de ' + fmtD(toISO(EQ.w)) + (emCurso ? ' · em curso' : '') + '</p><h2>Equipa · ' + esc(EQ.m) + '</h2></div></header>' + verd + strip +
+      '<header><div><p class="kicker">Semana de ' + fmtD(toISO(EQ.w)) + (emCurso ? ' · em curso' : '') + '</p><h2>Equipa · ' + esc(EQ.m) + '</h2></div><button type="button" class="chip" data-eqrep="1">Relatório semanal</button></header>' + verd + strip +
       '<p class="kicker" style="margin:6px 0 0">Como estão os atletas</p>' + tab + (rk ? '<div>' + rk + '</div>' : '');
   }
 
@@ -5255,7 +5256,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       p.hidden = true;
     });
     var dn = $('#d-nav');
-    if (dn) { var fa0 = $('#f-atleta'), at0 = fa0 && ATLETAS[+fa0.value]; if ($('#d-nome')) $('#d-nome').textContent = at0 ? at0.n + ' · ' + at0.m : '';
+    if (dn) { var fa0 = $('#f-atleta'), at0 = fa0 && ATLETAS[+fa0.value]; if ($('#d-nome')) $('#d-nome').textContent = at0 && DSUB !== 'p-rep' ? at0.n + ' · ' + at0.m : (DSUB === 'p-rep' ? 'Relatório' : '');
       dn.hidden = !showDados || DSUB === 'equipa'; dn.style.order = '-3';
       $('#d-tabs').innerHTML = secs.map(function (s) { return s[0] === 'equipa' ? '<button class="chip" data-d2="equipa" aria-pressed="false">‹ Equipa</button>' : '<button class="chip" data-d2="' + s[0] + '" aria-pressed="' + (s[0] === DSUB) + '">' + s[1] + '</button>'; }).join('');
     }
