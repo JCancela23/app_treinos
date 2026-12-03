@@ -5150,6 +5150,18 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       L.map(function (x) { var b = +x.valor === best; return '<circle cx="' + X(x).toFixed(1) + '" cy="' + Y(+x.valor).toFixed(1) + '" r="' + (b ? 5 : 3.5) + '" fill="' + (b ? 'var(--warn)' : 'var(--accent)') + '" stroke="var(--surface)" stroke-width="1.5"/>'; }).join('') +
       '<text x="' + pl + '" y="' + (H - 6) + '" font-size="10" fill="var(--muted)">' + fmtD(L[0].data) + '</text><text x="' + (W - pr) + '" y="' + (H - 6) + '" font-size="10" text-anchor="end" fill="var(--muted)">' + fmtD(L[L.length - 1].data) + '</text></svg>';
   }
+  /* peso do atleta num teste de velocidade (pull-up): o guardado no teste ou, se faltar, o da VALD mais próximo (até 60 dias) */
+  function eqPeso(x, rows) {
+    if (x.peso_kg != null && +x.peso_kg > 0) return { kg: +x.peso_kg, inf: false };
+    var t0 = Date.parse(x.data + 'T00:00:00Z'), best = null, bd = 0;
+    (rows || []).forEach(function (t) {
+      if (t.origem !== 'vald' || t.peso_kg == null || !(+t.peso_kg > 0)) return;
+      var d = Math.abs(Date.parse(t.data + 'T00:00:00Z') - t0) / 864e5;
+      if (d > 60) return;
+      if (!best || d < bd || (d === bd && t.data > best.data)) { best = t; bd = d; }
+    });
+    return best ? { kg: +best.peso_kg, inf: true } : null;
+  }
   function testesRender() {
     var p = $('#p-testes'); if (!p) return;
     var fa = $('#f-atleta'), a = fa && ATLETAS[+fa.value];
@@ -5165,17 +5177,17 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       }).join('');
       var det = '';
       if (gr[EQT.sel]) {
-        var L2 = gr[EQT.sel], m2 = L2[L2.length - 1].melhor === 'menos', v2 = L2.map(function (x) { return +x.valor; }), b2 = m2 ? Math.min.apply(null, v2) : Math.max.apply(null, v2);
+        var L2 = gr[EQT.sel], ms2 = L2[0].unidade === 'ms', pu2 = ms2 && /^pull/i.test(L2[0].nome), m2 = L2[L2.length - 1].melhor === 'menos', v2 = L2.map(function (x) { return +x.valor; }), b2 = m2 ? Math.min.apply(null, v2) : Math.max.apply(null, v2);
         det = '<div><p class="kicker" style="margin:0 0 4px">' + esc(L2[0].nome) + ' · todos os registos</p>' + ttChart(L2, m2) +
-          '<div class="tt-sc"><table class="tt-t"><thead><tr><th>Data</th><th>Valor</th><th>Variação</th><th>Origem</th></tr></thead><tbody>' +
-          L2.map(function (x, i) { return { x: x, p: L2[i - 1] }; }).reverse().map(function (o) { var b = +o.x.valor === b2; return '<tr' + (b ? ' class="tt-best"' : '') + '><td>' + esc(o.x.data.slice(8, 10) + '/' + o.x.data.slice(5, 7) + '/' + o.x.data.slice(2, 4)) + '</td><td><b>' + esc(eqTesVal(o.x)) + '</b>' + (b ? ' ★' : '') + '</td><td>' + ttDelta(o.x, o.p) + '</td><td><span class="tt-o">' + esc(ttOrigem(o.x.origem)) + '</span>' + (o.x.validado === false ? ' <span class="tt-o">por validar</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+          '<div class="tt-sc"><table class="tt-t"><thead><tr><th>Data</th><th>Valor</th><th>Variação</th>' + (ms2 ? '<th>Peso (kg)</th>' + (pu2 ? '<th>Potência (W)</th>' : '') : '') + '<th>Origem</th></tr></thead><tbody>' +
+          L2.map(function (x, i) { return { x: x, p: L2[i - 1] }; }).reverse().map(function (o) { var b = +o.x.valor === b2; return '<tr' + (b ? ' class="tt-best"' : '') + '><td>' + esc(o.x.data.slice(8, 10) + '/' + o.x.data.slice(5, 7) + '/' + o.x.data.slice(2, 4)) + '</td><td><b>' + esc(eqTesVal(o.x)) + '</b>' + (b ? ' ★' : '') + '</td><td>' + ttDelta(o.x, o.p) + '</td>' + (ms2 ? (function () { var pw = eqPeso(o.x, rows), w = o.x.extra && o.x.extra.potencia_w != null ? +o.x.extra.potencia_w : (pu2 && pw ? Math.round(+o.x.valor * 9.81 * pw.kg) : null); return '<td>' + (pw ? esc(String(pw.kg).replace('.', ',')) + (pw.inf ? ' <span class="tt-o" title="peso da VALD mais próximo">VALD</span>' : '') : '–') + '</td>' + (pu2 ? '<td>' + (w != null ? '<b>' + w + '</b>' : '–') + '</td>' : ''); })() : '') + '<td><span class="tt-o">' + esc(ttOrigem(o.x.origem)) + '</span>' + (o.x.validado === false ? ' <span class="tt-o">por validar</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
       }
       p.innerHTML = '<header><div><p class="kicker">' + esc(a.n) + ' · ' + esc(a.m) + '</p><h2>Testes</h2></div><button type="button" class="tt-plus tt-mini" data-tesnovo="1" aria-label="Adicionar teste"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header><div class="tt-g">' + cards + '</div>' + (det || '<p class="small" style="margin:0">Toca num teste para ver todos os registos, com datas e valores. ★ é o melhor valor.</p>');
     }
     if (EQT.cache[a.id]) { draw(EQT.cache[a.id]); return; }
     p.innerHTML = '<p class="note">A carregar…</p>';
     var q = 'atleta_id=eq.' + encodeURIComponent(a.id) + '&order=data,id';
-    tGet('testes', 'select=id,data,nome,valor,unidade,melhor,validado,origem&' + q).catch(function () { return tGet('testes', 'select=id,data,nome,valor,unidade,melhor&' + q); }).then(function (r) { EQT.cache[a.id] = r || []; if (DSUB === 'testes' && ATLETAS[+$('#f-atleta').value] === a) draw(EQT.cache[a.id]); }).catch(function (e) { p.innerHTML = '<p class="err">' + esc(netErr(e)) + '</p>'; });
+    tGet('testes', 'select=id,data,nome,valor,unidade,melhor,validado,origem,peso_kg,extra&' + q).catch(function () { return tGet('testes', 'select=id,data,nome,valor,unidade,melhor,validado,origem&' + q); }).catch(function () { return tGet('testes', 'select=id,data,nome,valor,unidade,melhor&' + q); }).then(function (r) { EQT.cache[a.id] = r || []; if (DSUB === 'testes' && ATLETAS[+$('#f-atleta').value] === a) draw(EQT.cache[a.id]); }).catch(function (e) { p.innerHTML = '<p class="err">' + esc(netErr(e)) + '</p>'; });
   }
 
   /* ---------- Atleta › Força: condições comparáveis (exercício + repetições), ★ fixados, histórico completo ---------- */
