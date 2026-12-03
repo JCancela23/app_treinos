@@ -5649,10 +5649,12 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       tGet('treino_blocos', 'select=treino_id,bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s').catch(function () { return []; }),
       tGet('notas_vistas', 'select=tipo,nota_id,hash').catch(function () { return []; }),
       tGet('sessoes_modalidade', 'select=atleta_id,data,periodo,foco,minutos,pse,distancia_m&order=data,id').catch(function () { return []; }),
-      tGet('notas_exercicio', 'select=id,atleta_id,data,bloco,exercicio_nome,acao,motivo,zona,troca_nome,nota&order=data,criado').catch(function () { return []; })
+      tGet('notas_exercicio', 'select=id,atleta_id,data,bloco,exercicio_nome,acao,motivo,zona,troca_nome,nota&order=data,criado').catch(function () { return []; }),
+      tGet('treinos', 'data=gte.' + isoAdd(localISO(), -150) + '&tipo=eq.gym&select=atleta_id,data,treino_itens(bloco,ordem,grupo,circuito,alt_de,exercicios(nome))&order=data').catch(function () { return []; })
     ]).then(function (r) {
       notasCarregarVistas(r[10]);
-      RAWD = { D: { atletas: r[0], wellness: r[1], sessoes: r[2], treinos: r[3], registos: r[4], notas: r[5], competicoes: r[6], faltas: r[7], aulasnat: r[11] || [], notasEx: r[12] || [] }, wod: { res: r[8] || [], cfg: r[9] || [] }, hoje: hojeISO };
+      NOTEX = null;
+      RAWD = { D: { atletas: r[0], wellness: r[1], sessoes: r[2], treinos: r[3], registos: r[4], notas: r[5], competicoes: r[6], faltas: r[7], aulasnat: r[11] || [], notasEx: r[12] || [], diasEx: r[13] || [] }, wod: { res: r[8] || [], cfg: r[9] || [] }, hoje: hojeISO };
       SCOPE = TAB === 'online' ? 'pt' : TAB === 'eu' ? 'eu' : 'main';
       liveBuildScope();
       showTrainer(true);
@@ -5809,7 +5811,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       it.dor = notaDor(it) || (it.aresp && it.a_at === 'ainda_doi' && !it.resolvida);
       out.push(it);
     }
-    (RAWD.D.notas || []).forEach(function (n) { add('bloco', n, 'bloco ' + (n.bloco || ''), n.motivo, n.data); });
+    (RAWD.D.notas || []).forEach(function (n) { var xl = notaExBloco(n.atleta_id, n.data, n.bloco); add('bloco', n, rexBlocoNome(n.bloco) + (xl.length ? ': ' + xl.join(' · ') : ''), n.motivo, n.data); });
     (RAWD.D.faltas || []).forEach(function (f) { add('falta', f, 'não fez ' + (f.treino && f.treino.nome ? '“' + f.treino.nome + '”' : 'o treino'), MOTIVO_TXT[f.motivo] || f.motivo, (f.treino && f.treino.data) || f.data); });
     (RAWD.D.notasEx || []).forEach(function (n) {
       if (!n.id || (atletaId && n.atleta_id !== atletaId)) return;
@@ -5822,6 +5824,28 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     });
     out.sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; });
     return out;
+  }
+  /* exercícios de um bloco num dia, com a letra que o atleta vê (A, B1, B2…), para saber a que exercício se refere uma nota do bloco */
+  var NOTEX = null;
+  function notaExBloco(aid, data, bloco) {
+    if (!NOTEX) {
+      NOTEX = {};
+      (RAWD.D.diasEx || []).forEach(function (t) {
+        var nU = 0, nX = 0, seen = {}, mapa = {};
+        [['aquecimento'], ['preparacao'], ['principal'], ['acessorio']].forEach(function (bk) {
+          var b = bk[0];
+          (t.treino_itens || []).filter(function (i) { return i.bloco === b && !i.alt_de; }).sort(function (x, y) { return x.ordem - y.ordem; }).forEach(function (i) {
+            var key = i.grupo ? 'g' + i.grupo : i.circuito ? 'c' + b + '#' + i.circuito : 'x' + (nX++);
+            if (!seen[key]) seen[key] = { l: nU < 26 ? String.fromCharCode(65 + nU) : '', n: 0 }, nU++;
+            var up = seen[key].n++, tag = seen[key].l + (i.grupo || i.circuito ? up + 1 : '');
+            (mapa[b] = mapa[b] || []).push((tag ? tag + ' ' : '') + ((i.exercicios && i.exercicios.nome) || 'exercício'));
+          });
+        });
+        NOTEX[t.atleta_id + '|' + t.data] = mapa;
+      });
+    }
+    var m = NOTEX[aid + '|' + data], k = String(bloco || '').replace(/#\d+$/, '');
+    return m && m[k] ? m[k] : [];
   }
   var REX_BN = { aquecimento: 'Aquecimento', preparacao: 'Preparação', principal: 'Principal', acessorio: 'Acessório' };
   function rexBlocoNome(b) { return REX_BN[String(b || '').replace(/#\d+$/, '')] || String(b || ''); }
