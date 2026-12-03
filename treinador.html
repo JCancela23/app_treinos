@@ -616,6 +616,16 @@ body:has(#view-treinador:not([hidden])) #view-treinador .kicker { text-transform
 #d-tabs .chip, #o-tabs .chip { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 11px 12px; color: var(--muted); white-space: nowrap; flex: none; }
 #d-tabs .chip[aria-pressed="true"], #o-tabs .chip[aria-pressed="true"] { background: none; color: var(--accent); border-bottom-color: var(--accent); }
 .eq-seg button[aria-pressed="true"] { color: var(--accent); }
+#g-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 2px; scrollbar-width: none; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+#g-tabs .chip { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); white-space: nowrap; flex: none; }
+#g-tabs .chip[aria-pressed="true"] { background: none; color: var(--accent); border-bottom-color: var(--accent); }
+#g-panel > header .kicker, #p-mais > header .kicker { display: none; }
+.gdia[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); } .gdia[aria-pressed="true"] small { color: var(--accent-fg); }
+body:has(#view-treinador:not([hidden])) #view-treinador .chip[aria-pressed="true"]:not(#t-nav .chip):not(#d-tabs .chip):not(#o-tabs .chip):not(#g-tabs .chip) { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+details.gnx { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 12px; }
+details.gnx > summary { list-style: none; cursor: pointer; padding: 12px 14px; font-weight: 700; color: var(--accent); }
+details.gnx > summary::-webkit-details-marker { display: none; }
+details.gnx > .gbox { border: 0; margin: 0; }
 
 body:has(#view-treinador:not([hidden])) .wrap > .top, body:has(#view-treinador:not([hidden])) #tabs { display: none; }
 body:has(#view-treinador:not([hidden])) #mods { display: none; }
@@ -8198,7 +8208,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   function gPadVal(e) { return e && e.padrao ? (e.padrao === 'core' ? 'core:' + (e.core_tipo || 'ext') : e.padrao) : ''; }
   function gRenderEx() {
     var e = G.exEdit ? (G.ex.filter(function (x) { return x.id === G.exEdit; })[0] || {}) : {};
-    var h = '<div class="gbox"><p class="kicker">' + (G.exEdit ? 'Editar exercício' : 'Novo exercício') + '</p>' +
+    var h = '<details class="gnx"' + (G.exEdit ? ' open' : '') + '><summary>' + (G.exEdit ? 'Editar exercício' : '+ Novo exercício') + '</summary><div class="gbox"><p class="kicker" hidden></p>' +
       '<div class="field"><label for="gx-nome">Nome (em inglês)</label><input class="dt" id="gx-nome" autocomplete="off" value="' + esc(e.nome || '') + '"></div>' +
       '<div class="inline"><div class="field"><label for="gx-pad">Padrão</label><select class="sel" id="gx-pad">' + gOpt(GPAD, gPadVal(e)) + '</select></div>' +
       '<div class="field"><label for="gx-lat">Lateralidade</label><select class="sel" id="gx-lat">' + gOpt([['bi', 'Bilateral'], ['uni', 'Unilateral']], e.lateralidade || 'bi') + '</select></div></div>' +
@@ -8207,7 +8217,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       '<div class="field"><label for="gx-video">Link do vídeo</label><input class="dt" id="gx-video" inputmode="url" autocomplete="off" placeholder="https://…" value="' + esc(e.video_url || '') + '"></div>' +
       '<div class="field"><label for="gx-nota">Nota para o atleta (opcional)</label><input class="dt" id="gx-nota" autocomplete="off" value="' + esc(e.nota || '') + '"></div>' +
       '<div class="chips"><button class="primary" data-act="ex-save" style="padding:10px 18px">' + (G.exEdit ? 'Guardar alterações' : 'Adicionar à biblioteca') + '</button>' +
-      (G.exEdit ? '<button class="chip" data-act="ex-cancel">Cancelar</button><button class="chip" data-act="ex-del" style="color:#b3261e">Apagar</button>' : '') + '</div><p class="small" id="g-msg-ex" role="status"></p></div>' +
+      (G.exEdit ? '<button class="chip" data-act="ex-cancel">Cancelar</button><button class="chip" data-act="ex-del" style="color:#b3261e">Apagar</button>' : '') + '</div><p class="small" id="g-msg-ex" role="status"></p></div></details>' +
       '<div class="field"><label for="gx-q">Procurar na biblioteca (' + G.ex.length + ')</label><input class="dt" id="gx-q" autocomplete="off" value="' + esc(G.exQ) + '"></div><div id="gx-list"></div>';
     $('#g-exercicios').innerHTML = h;
     gRenderExList();
