@@ -3453,39 +3453,43 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   var PSEDESC = ['Repouso', 'Muito leve', 'Leve', 'Moderado', 'Um pouco intenso', 'Intenso', 'Intenso', 'Muito intenso', 'Muito intenso', 'Quase máximo', 'Máximo'];
   function aulCarregar() {
     if (!sess) return;
-    rpc('atleta_aulas', { p_atleta: sess.id, p_pin: sess.pin }).then(function (d) { if (d && d.ok) { AUL = d; aulRender(); } })
+    rpc('atleta_aulas', { p_atleta: sess.id, p_pin: sess.pin }).then(function (d) { if (d && d.ok) { AUL = d; aulRender(); if (HOME && AULMSG) { HC = {}; homeRender(); } } })
       .catch(function () { var b = $('#aul-box'); if (b) b.innerHTML = '<p class="small">Para registares aulas, o treinador tem de ativar esta função (SQL da parte 33).</p>'; });
   }
   function aulRender() {
     var b = $('#aul-box'); if (!b || !AUL) return;
     var hj = AUL.hoje, L = (AUL.aulas || []).slice().reverse(), ab = $('#aul-det') && $('#aul-det').open;
-    var h = '<details id="aul-det"' + (ab ? ' open' : '') + '><summary><b>Aulas fora do plano</b> <span class="small">(box, outras aulas) · ' + L.length + ' nas últimas 4 semanas</span></summary>' +
-      '<p class="small">Fizeste uma aula (por exemplo na box)? Escolhe o tipo e regista a duração e o esforço (PSE). Conta para a tua carga de treino.</p>' +
-      '<div class="field"><label for="au-nome">Tipo de aula</label><select class="sel" id="au-nome">' + ['WOD', 'HYROX', 'Ginástica', 'Força', 'Outra'].map(function (n) { return '<option>' + n + '</option>'; }).join('') + '</select></div>' +
+    var h = '<details id="aul-det"' + (ab ? ' open' : '') + '><summary><b>+ Atividade fora do plano</b> <span class="small">(surf, ciclismo, aulas…) · ' + L.length + ' nas últimas 4 semanas</span></summary>' +
+      '<p class="small">Fizeste uma atividade que não estava no plano? Escolhe o tipo e regista a duração e o esforço (PSE). Conta para a tua carga de treino.</p>' +
+      '<div class="field"><label for="au-nome">Tipo de atividade</label><select class="sel" id="au-nome">' + (AUL.tipos && AUL.tipos.length ? AUL.tipos : ['WOD', 'HYROX', 'Ginástica', 'Força']).concat(['Outra']).map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field" id="au-outra-f" hidden><label for="au-outra">Qual?</label><input class="dt" id="au-outra" maxlength="40" placeholder="ex.: Padel"></div>' +
       '<div class="inline"><div class="field"><label for="au-data">Dia</label><input class="dt" type="date" id="au-data" value="' + hj + '" min="' + isoAdd(hj, -7) + '" max="' + hj + '"></div>' +
       '<div class="field"><label for="au-min">Duração (min)</label><input class="dt" id="au-min" inputmode="numeric" maxlength="3" value="60"></div></div>' +
       '<div class="field"><label for="au-pse">PSE: que esforço sentiste?</label><select class="sel" id="au-pse"><option value="">Escolhe…</option>' + PSEDESC.map(function (t, i) { return '<option value="' + i + '">' + i + ' · ' + t + '</option>'; }).join('') + '</select></div>' +
-      '<div class="field"><label for="au-notas">Notas (opcional)</label><textarea class="dt" id="au-notas" maxlength="500" rows="2" style="height:64px;min-height:0;resize:vertical" placeholder="ex.: era eu a dar a aula, sem score"></textarea></div>' +
-      '<button class="chip" id="au-save" type="button">Registar aula</button> <span class="small" id="au-msg" role="status">' + esc(AULMSG) + '</span>';
-    h += L.map(function (a) { return '<div class="row2"><span class="small">' + fmtD(a.data) + ' · ' + esc(a.nome) + ' · ' + a.minutos + ' min</span><b>PSE ' + a.pse + ' <button class="chip" data-au-del="' + a.id + '" type="button" aria-label="Apagar aula">×</button></b></div>' + (a.notas ? '<p class="small" style="margin:2px 0 10px;white-space:pre-wrap">📝 ' + esc(a.notas) + '</p>' : ''); }).join('');
+      '<div class="field"><label for="au-notas">Notas (opcional)</label><textarea class="dt" id="au-notas" maxlength="500" rows="2" style="height:64px;min-height:0;resize:vertical" placeholder="ex.: ondas pequenas, sem score"></textarea></div>' +
+      '<button class="chip" id="au-save" type="button">Registar atividade</button> <span class="small" id="au-msg" role="status">' + esc(AULMSG) + '</span>';
+    h += L.map(function (a) { return '<div class="row2"><span class="small">' + fmtD(a.data) + ' · ' + esc(a.nome) + ' · ' + a.minutos + ' min</span><b>PSE ' + a.pse + ' <button class="chip" data-au-del="' + a.id + '" type="button" aria-label="Apagar atividade">×</button></b></div>' + (a.notas ? '<p class="small" style="margin:2px 0 10px;white-space:pre-wrap">📝 ' + esc(a.notas) + '</p>' : ''); }).join('');
     b.innerHTML = h + '</details>';
   }
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'au-nome') { var f = $('#au-outra-f'); if (f) f.hidden = e.target.value !== 'Outra'; } });
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest) return;
     var del = t.closest('[data-au-del]');
     if (del && sess) {
-      rpc('atleta_aula_apagar', { p_atleta: sess.id, p_pin: sess.pin, p_id: del.getAttribute('data-au-del') }).then(function () { AULMSG = 'Aula apagada.'; aulCarregar(); });
+      rpc('atleta_aula_apagar', { p_atleta: sess.id, p_pin: sess.pin, p_id: del.getAttribute('data-au-del') }).then(function () { AULMSG = 'Atividade apagada.'; aulCarregar(); });
       return;
     }
     if (t.id === 'au-save' && sess) {
       var pse = $('#au-pse').value, min = parseInt($('#au-min').value, 10), msg = $('#au-msg');
+      var nomeAt = $('#au-nome').value; if (nomeAt === 'Outra') nomeAt = ($('#au-outra').value || '').trim();
+      if (!nomeAt) { msg.textContent = 'Escreve qual foi a atividade.'; return; }
       if (pse === '') { msg.textContent = 'Escolhe a PSE.'; return; }
       if (!(min >= 1 && min <= 300)) { msg.textContent = 'Indica a duração em minutos (1 a 300).'; return; }
       t.disabled = true; msg.textContent = 'A guardar…';
-      rpc('atleta_aula_guardar', { p_atleta: sess.id, p_pin: sess.pin, p_data: $('#au-data').value, p_nome: $('#au-nome').value, p_pse: parseInt(pse, 10), p_minutos: min, p_notas: ($('#au-notas').value || '').trim() || null }).then(function (r) {
+      rpc('atleta_aula_guardar', { p_atleta: sess.id, p_pin: sess.pin, p_data: $('#au-data').value, p_nome: nomeAt, p_pse: parseInt(pse, 10), p_minutos: min, p_notas: ($('#au-notas').value || '').trim() || null }).then(function (r) {
         t.disabled = false;
-        if (r && r.ok) { AULMSG = 'Aula registada. Bom trabalho!'; aulCarregar(); return; }
-        msg.textContent = r && r.erro === 'data' ? 'Só podes registar aulas dos últimos 7 dias.' : r && r.erro === 'limite' ? 'Já registaste 3 aulas nesse dia.' : 'Não foi possível guardar.';
+        if (r && r.ok) { AULMSG = 'Atividade registada. Bom trabalho!'; aulCarregar(); return; }
+        msg.textContent = r && r.erro === 'data' ? 'Só podes registar atividades dos últimos 7 dias.' : r && r.erro === 'limite' ? 'Já registaste 3 atividades nesse dia.' : 'Não foi possível guardar.';
       }).catch(function (er) { t.disabled = false; msg.textContent = netErr(er); });
     }
   });
@@ -4915,10 +4919,38 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     if (!home || !sub) return;
     home.hidden = v !== 'home'; sub.hidden = v === 'home';
     ex.hidden = v !== 'exp'; ACS.open = v === 'acc'; ACS.novo = false; ACS.msg = '';
-    h.textContent = v === 'exp' ? 'Exportar dados' : v === 'acc' ? 'Acessos' : 'Mais';
+    h.textContent = v === 'exp' ? 'Exportar dados' : v === 'acc' ? 'Acessos' : v === 'tip' ? 'Tipos de atividade' : 'Mais';
+    var tp = document.getElementById('t-tip'); if (tp) { tp.hidden = v !== 'tip'; if (v === 'tip') tipCarregar(); }
     if (v === 'exp') liveExpMontar();
     if (v === 'acc') accCarregar(); else if (ac) ac.hidden = true;
   }
+  /* ---------- tipos de atividade que os alunos podem escolher ao registar uma atividade fora do plano ---------- */
+  var TIPS = [], TIPMSG = '';
+  function tipCarregar() {
+    var el = document.getElementById('t-tip'); if (!el) return;
+    tReq('/rest/v1/tipos_atividade?select=id,nome,ordem,ativo&order=ordem,nome').then(function (r) { TIPS = r || []; tipRender(); })
+      .catch(function () { el.innerHTML = '<p class="small">Não foi possível carregar os tipos.</p>'; });
+  }
+  function tipRender() {
+    var el = document.getElementById('t-tip'); if (!el) return;
+    el.innerHTML = '<p class="small">Estes são os tipos que o aluno vê ao carregar em “+ Atividade”. A opção “Outra” (nome livre) está sempre disponível.</p>' +
+      TIPS.map(function (t) { return '<div class="row2"><span' + (t.ativo ? '' : ' style="opacity:.5;text-decoration:line-through"') + '>' + esc(t.nome) + '</span><b><button type="button" class="chip" data-tip-t="' + t.id + '">' + (t.ativo ? 'Esconder' : 'Mostrar') + '</button></b></div>'; }).join('') +
+      '<div class="inline" style="margin-top:10px"><div class="field"><label for="tip-n">Novo tipo</label><input class="dt" id="tip-n" maxlength="30" placeholder="ex.: Padel"></div></div>' +
+      '<button type="button" class="chip" id="tip-add">Adicionar</button> <span class="small" role="status">' + esc(TIPMSG) + '</span>';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-tip-t],#tip-add') : null; if (!t) return;
+    if (t.id === 'tip-add') {
+      var n = (document.getElementById('tip-n').value || '').trim(); if (!n) { TIPMSG = 'Escreve o nome.'; tipRender(); return; }
+      var mx = TIPS.reduce(function (m, x) { return Math.max(m, x.ordem || 0); }, 0);
+      tReq('/rest/v1/tipos_atividade', { method: 'POST', body: { nome: n, ordem: mx + 1 }, headers: { Prefer: 'return=minimal' } })
+        .then(function () { TIPMSG = 'Tipo adicionado.'; tipCarregar(); }).catch(function (er) { TIPMSG = er && (er.status === 409) ? 'Esse tipo já existe.' : 'Não foi possível guardar.'; tipRender(); });
+      return;
+    }
+    var id = t.getAttribute('data-tip-t'), cur = TIPS.filter(function (x) { return x.id === id; })[0]; if (!cur) return;
+    tReq('/rest/v1/tipos_atividade?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: { ativo: !cur.ativo }, headers: { Prefer: 'return=minimal' } })
+      .then(function () { TIPMSG = ''; tipCarregar(); }).catch(function () { TIPMSG = 'Não foi possível guardar.'; tipRender(); });
+  });
   function liveExpMontar() {
     var el = document.getElementById('t-expl'); if (!el) return;
     var mods = {}; ((RAWD && RAWD.D.atletas) || []).forEach(function (a) { if (a.grupo !== 'pt' && a.modalidade) mods[a.modalidade] = 1; });
@@ -4957,9 +4989,10 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       '<div class="mais-l" id="mais-home"><button type="button" data-mais="exp"><span>Exportar dados<small>Excel por modalidade ou cópia completa</small></span><i>›</i></button>' +
       '<button type="button" data-t2="gatl"><span>Atletas<small>Criar, editar e gerir atletas</small></span><i>›</i></button>' +
       '<button type="button" data-mais="acc"><span>Acessos<small>Quem vê o quê, e adicionar pessoas</small></span><i>›</i></button>' +
+      '<button type="button" data-mais="tip"><span>Tipos de atividade<small>Surf, ciclismo… os que os alunos podem escolher</small></span><i>›</i></button>' +
       '<button type="button" data-t2="eu"><span>Eu<small>Os meus treinos e dados</small></span><i>›</i></button>' +
       '<button type="button" id="t-sair2"><span>Sair</span></button></div>' +
-      '<div id="mais-sub" hidden><button type="button" class="chip" data-mais="home" style="margin-bottom:10px">← Mais</button><div id="t-expl" class="mais-l" style="display:grid;gap:8px" hidden></div><div id="t-acc" hidden></div></div>';
+      '<div id="mais-sub" hidden><button type="button" class="chip" data-mais="home" style="margin-bottom:10px">← Mais</button><div id="t-expl" class="mais-l" style="display:grid;gap:8px" hidden></div><div id="t-acc" hidden></div><div id="t-tip" hidden></div></div>';
     sm.addEventListener('click', function (e) {
       var b = e.target.closest('[data-sm2]'); if (b) { SEMM = b.getAttribute('data-sm2'); semModo(); return; }
       var f = e.target.closest('[data-acf]'); if (f) { ACF = f.getAttribute('data-acf'); acRender(); return; }
@@ -6344,8 +6377,9 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   var HMC = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   function homeFmt(iso) { return DAYS[isoDow(iso)] + ' ' + parseInt(iso.slice(8, 10), 10) + ' ' + HMC[+iso.slice(5, 7) - 1]; }
   function homePlanIdx(id) { for (var i = 0; i < PLAN.length; i++) if (PLAN[i] && PLAN[i].id === id) return i; return -1; }
-  function homeIdx(r) {
+  function homeIdx(r, atv) {
     var ses = {}, fal = {}, B = {};
+    (atv || []).forEach(function (a) { (B[a.data] = B[a.data] || []).push({ id: a.id, nome: a.nome, tipo: 'extra', data: a.data, feito: a.data, saltado: false, ses: { pse: a.pse, minutos: a.minutos } }); });
     (r.sessoes || []).forEach(function (x) { if (x.treino_id) ses[x.treino_id] = x; });
     (r.faltas || []).forEach(function (f) { fal[f.treino_id] = f; });
     (r.treinos || []).forEach(function (t) {
@@ -6358,6 +6392,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     var ix = it.tipo === 'gym' ? homePlanIdx(it.id) : -1;
     if (it.tipo === 'rest') return { t: 'Descanso', c: 'r', ix: -1 };
     if (it.tipo === 'agua') return { t: 'Água', c: 'r', ix: -1 };
+    if (it.tipo === 'extra') return { t: 'Atividade', c: 'f', ix: -1 };
     if (it.saltado) return { t: 'Não treinei', c: 'x', ix: ix };
     if (it.feito) return { t: ix >= 0 && liveNeedsPse(PLAN[ix]) ? 'Falta o PSE' : '✓ Feito', c: ix >= 0 && liveNeedsPse(PLAN[ix]) ? 'p' : 'f', ix: ix };
     return { t: ix >= 0 ? 'Abrir' : (it.data < HOJE ? 'Sem registo' : 'Planeado'), c: ix >= 0 ? (it.data === HOJE ? 'h' : 'p') : 'r', ix: ix };
@@ -6365,6 +6400,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   function homeSub(it) {
     if (it.tipo === 'rest') return '';
     if (it.tipo === 'agua') return 'Sessão na água';
+    if (it.tipo === 'extra') return 'Fora do plano · PSE ' + pt(it.ses.pse) + ' · ' + it.ses.minutos + ' min';
     if (it.saltado) return 'Não treinaste';
     if (it.feito) return it.ses ? 'PSE ' + pt(it.ses.pse) + (it.ses.minutos ? ' · ' + it.ses.minutos + ' min' : '') : 'Feito ' + homeFmt(it.feito);
     return it.data < HOJE ? 'Previsto ' + homeFmt(it.data) : 'Por fazer';
@@ -6440,12 +6476,14 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     var draw = function (X) { el.innerHTML = top + (HV === 'm' ? homeMonthHtml(X.B, X.F) : homeWeekHtml(X.B, X.F)); };
     if (HC[key]) draw(HC[key]); else el.innerHTML = top + '<p class="small">A carregar…</p>';
     var my = HV === 'm' ? HMS : HWK, mp = PTOK ? rpc('atleta_macro', { p_atleta: sess.id, p_pin: sess.pin, p_ano: +my.slice(0, 4), p_mes: +my.slice(5, 7) }).catch(function () { return null; }) : Promise.resolve(null);
-    Promise.all([rpc('atleta_semana', { p_atleta: sess.id, p_pin: sess.pin, p_de: rg[0], p_ate: rg[1] }), mp]).then(function (a) {
-      var r = a[0], mc = a[1];
+    var atp = PTOK ? rpc('atleta_atividades', { p_atleta: sess.id, p_pin: sess.pin, p_de: rg[0], p_ate: rg[1] }).catch(function () { return null; }) : Promise.resolve(null);
+    if (PTOK && !AUL) aulCarregar();
+    Promise.all([rpc('atleta_semana', { p_atleta: sess.id, p_pin: sess.pin, p_de: rg[0], p_ate: rg[1] }), mp, atp]).then(function (a) {
+      var r = a[0], mc = a[1], atv = a[2] && a[2].ok ? a[2].atividades : [];
       if (n !== HN) return;
       if (!r || !r.ok) { if (!HC[key]) el.innerHTML = top + '<p class="small">Não foi possível carregar.</p>'; return; }
       var F = {}; if (mc && mc.ok) (mc.fases || []).forEach(function (f) { F[f.semana] = f; });
-      HC[key] = { B: homeIdx(r), F: F }; draw(HC[key]);
+      HC[key] = { B: homeIdx(r, atv), F: F }; draw(HC[key]);
     }).catch(function (e) { if (n === HN && !HC[key]) el.innerHTML = top + '<p class="small">' + esc(netErr(e)) + '</p>'; });
   }
   function homeOn(on) {
@@ -6464,6 +6502,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     var hm = document.createElement('div'); hm.className = 'panel'; hm.id = 'home'; hm.hidden = true;
     hm.innerHTML = '<header><h2>Os meus treinos</h2><span class="kicker">Início</span></header><div id="home-body"></div>';
     af.insertBefore(hm, af.firstChild);
+    var abx = $('#aul-box'); if (abx) hm.appendChild(abx);
     var hd = $('#work-kicker') && $('#work-kicker').parentNode && $('#work-kicker').parentNode.parentNode;
     if (hd) {
       var bk = document.createElement('button'); bk.type = 'button'; bk.className = 'chip'; bk.id = 'home-back'; bk.textContent = '‹ Início'; bk.style.marginBottom = '8px';
