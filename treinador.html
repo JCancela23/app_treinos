@@ -4592,8 +4592,11 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   var TAB = lsGet('alvo.tab') || 'semana';
   if (TAB !== 'semana' && TAB !== 'gestao' && TAB !== 'biblioteca' && TAB !== 'gatl' && TAB !== 'dados' && TAB !== 'online' && TAB !== 'eu' && TAB !== 'mais') TAB = 'semana';
   var ONSUB = lsGet('alvo.osub') || 'alunos';
-  var ONSECS = [['semana', 'Esta semana'], ['alunos', 'Alunos'], ['macro', 'Macro'], ['plano', 'Planear'], ['planos', 'Ver planos'], ['registar', 'Registar sessão'], ['pagamentos', 'Pagamentos'], ['dados', 'Dados'], ['evolucao', 'Evolução'], ['testes', 'Testes'], ['rep', 'Relatório']];
-  var ONG = { alunos: 'atletas', macro: 'macro', plano: 'plano', planos: 'planos', registar: 'registar', pagamentos: 'pagamentos', evolucao: 'evolucao', testes: 'testes' };
+  var ONSECS = [['semana', 'Esta semana'], ['alunos', 'Alunos'], ['macro', 'Macro'], ['plano', 'Planear'], ['planos', 'Ver planos'], ['registar', 'Registar sessão'], ['pagamentos', 'Pagamentos'], ['dados', 'Dados'], ['evolucao', 'Evolução'], ['testes', 'Testes'], ['rep', 'Relatório'], ['biblioteca', 'Biblioteca']];
+  /* no Online a barra de baixo manda: cada botão abre um grupo e só os separadores desse grupo aparecem em cima */
+  var OGRP = { semana: ['semana'], dados: ['alunos', 'dados', 'evolucao', 'testes'], gestao: ['plano', 'macro', 'planos', 'registar'], biblioteca: ['biblioteca'], mais: ['pagamentos', 'rep'] };
+  function ogrpDe(k) { for (var g in OGRP) if (OGRP[g].indexOf(k) >= 0) return g; return 'dados'; }
+  var ONG = { biblioteca: 'exercicios', alunos: 'atletas', macro: 'macro', plano: 'plano', planos: 'planos', registar: 'registar', pagamentos: 'pagamentos', evolucao: 'evolucao', testes: 'testes' };
   function liveOnSet(k) { ONSUB = k; lsSet('alvo.osub', k); document.querySelectorAll('#o-tabs [data-o2]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-o2') === ONSUB)); }); }
   /* ---------- Excel de relatório visual: uma folha de gráficos por atleta ---------- */
   var XR_ST = { n: 0, h: 1, t: 2, g: 3, a: 4, r: 5, o: 6, m: 7, b: 8, x: 9, kg: 10, ka: 11, kr: 12, kn: 13, kl: 14 };
@@ -4992,6 +4995,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     });
     nav.addEventListener('click', function (e) {
       var b = e.target.closest('[data-t2]');
+      if (b && TAB === 'online' && OGRP[b.getAttribute('data-t2')]) { var gg = b.getAttribute('data-t2'); if (ogrpDe(ONSUB) !== gg) { ONSUB = OGRP[gg][0]; lsSet('alvo.osub', ONSUB); } applyTab(); window.scrollTo(0, 0); return; }
       if (b) { TAB = b.getAttribute('data-t2'); lsSet('alvo.tab', TAB); applyTab(); window.scrollTo(0, 0); return; }
       if (e.target.closest('#t-sair2')) $('#t-sair').click();
     });
@@ -5528,13 +5532,14 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     }
     var onv = $('#o-nav');
     if (onv) {
-      onv.hidden = !on; onv.style.order = '-4';
-      $('#o-tabs').innerHTML = ONSECS.map(function (s) { return '<button class="chip" data-o2="' + s[0] + '" aria-pressed="' + (s[0] === ONSUB) + '">' + s[1] + '</button>'; }).join('');
+      var og = OGRP[ogrpDe(ONSUB)] || [];
+      onv.hidden = !on || og.length < 2; onv.style.order = '-4';
+      $('#o-tabs').innerHTML = og.map(function (k) { return ONSECS.filter(function (s) { return s[0] === k; })[0]; }).map(function (s) { return '<button class="chip" data-o2="' + s[0] + '" aria-pressed="' + (s[0] === ONSUB) + '">' + s[1] + '</button>'; }).join('');
     }
     if (nav) nav.style.order = '-5';
     $('#tiles').hidden = !(showDados && DSUB === 'resumo'); $('#tiles').style.order = '-1';
     var fp = $('#filtros'); if (fp) fp.classList.toggle('fcomp', showDados && DSUB !== 'resumo');
-    document.querySelectorAll('#t-tabs [data-t2]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t2') === TAB || (b.getAttribute('data-t2') === 'mais' && TAB === 'eu') || (b.getAttribute('data-t2') === 'dados' && TAB === 'online') || (b.getAttribute('data-t2') === 'mais' && TAB === 'gatl'))); });
+    document.querySelectorAll('#t-tabs [data-t2]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t2') === TAB || (b.getAttribute('data-t2') === 'mais' && TAB === 'eu') || (TAB === 'online' && b.getAttribute('data-t2') === ogrpDe(ONSUB)) || (b.getAttribute('data-t2') === 'mais' && TAB === 'gatl'))); });
     var gh = document.querySelector('#g-panel > header h2'), gk = document.querySelector('#g-panel > header .kicker');
     if (gh) gh.textContent = on ? 'Online training' : TAB === 'biblioteca' ? 'Biblioteca' : TAB === 'gatl' ? 'Atletas' : 'Planear'; if (gk) gk.textContent = on ? 'Alunos · Planos · Pagamentos' : TAB === 'biblioteca' ? 'Exercícios · Testes · Evolução' : TAB === 'gatl' ? 'Gerir atletas' : 'Semana · Planos · Registar sessão';
     if (typeof G !== 'undefined' && G.all) {
