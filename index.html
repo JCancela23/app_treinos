@@ -4055,6 +4055,11 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       h += '<label class="check"><input type="checkbox" data-wf="cap" data-wb="' + code + '"' + (r.completo === false ? ' checked' : '') + '>Não terminei (time cap)</label>' +
         '<div class="wodrow" data-wg="fin"' + (r.completo === false ? ' hidden' : '') + '>' + wIn(code, 'min', 'min', m) + wIn(code, 'seg', 'seg', sg) + '</div>' +
         '<div class="wodrow" data-wg="inc"' + (r.completo === false ? '' : ' hidden') + '>' + wIn(code, 'rondas', 'rondas completas', r.rondas) + wIn(code, 'reps', 'reps da ronda seguinte', r.reps) + '</div>';
+      if (c.tempo_voltas && c.rondas > 0 && c.rondas <= 30) {
+        h += '<p class="small" style="margin-top:8px">Tempo de cada ronda (min:seg, só o tempo dessa ronda)</p><div class="wodrow wodvoltas">';
+        for (var vi = 0; vi < c.rondas; vi++) { var vs = r.voltas_s && r.voltas_s[vi] != null ? r.voltas_s[vi] : null; h += '<label class="f"><input data-wf="v' + vi + '" data-wb="' + code + '" inputmode="numeric" placeholder="m:ss" value="' + (vs == null ? '' : Math.floor(vs / 60) + ':' + ('0' + (vs % 60)).slice(-2)) + '" aria-label="Ronda ' + (vi + 1) + '"><span>ronda ' + (vi + 1) + '</span></label>'; }
+        h += '</div>';
+      }
     } else if (f === 'amrap') {
       h += '<div class="wodrow">' + wIn(code, 'rondas', 'rondas completas', r.rondas) + wIn(code, 'reps', 'reps extra', r.reps) + '</div>';
     } else {
@@ -4277,13 +4282,28 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       else { var mi = wInt(code, 'min'), sg = wInt(code, 'seg'); if (mi != null || sg != null) { tm = (mi || 0) * 60 + (sg || 0); co = true; if (sg != null && sg > 59) { st.textContent = 'Os segundos têm de ser menos de 60.'; return; } } }
     } else if (c.formato === 'amrap') { ro = wInt(code, 'rondas'); re = wInt(code, 'reps'); }
     else { co = wVal(code, 'comp') ? true : null; ro = wInt(code, 'rondas'); }
-    var tid = p.id;
+    var tid = p.id, vo = null;
+    if (c.formato === 'fortime' && c.tempo_voltas && c.rondas > 0) {
+      vo = []; var vtem = false, vtudo = true, vsoma = 0;
+      for (var vi = 0; vi < c.rondas; vi++) {
+        var vt = String(wVal(code, 'v' + vi)).trim(), vm = /^(\d{1,3})\s*[:.,']\s*(\d{1,2})$/.exec(vt), vsec = null;
+        if (vt === '') { vo.push(null); vtudo = false; continue; }
+        if (vm) { if (+vm[2] > 59) { st.textContent = 'Ronda ' + (vi + 1) + ': os segundos têm de ser menos de 60.'; return; } vsec = +vm[1] * 60 + +vm[2]; }
+        else if (/^\d{1,4}$/.test(vt)) vsec = +vt;
+        else { st.textContent = 'Ronda ' + (vi + 1) + ': escreve o tempo assim, 3:25.'; return; }
+        vo.push(vsec); vtem = true; vsoma += vsec;
+      }
+      if (!vtem) vo = null;
+      else if (vtudo && tm == null && co == null) { tm = vsoma; co = true; }   /* sem tempo total: soma das rondas */
+    }
     st.textContent = 'A guardar…';
-    rpc('atleta_resultado_bloco', { p_atleta: sess.id, p_pin: sess.pin, p_treino: tid, p_bloco: code, p_tempo_s: tm, p_rondas: ro, p_reps: re, p_completo: co, p_nota: nota || null, p_data: TDIA[tid] || null }).then(function (r) {
+    var args = { p_atleta: sess.id, p_pin: sess.pin, p_treino: tid, p_bloco: code, p_tempo_s: tm, p_rondas: ro, p_reps: re, p_completo: co, p_nota: nota || null, p_data: TDIA[tid] || null };
+    if (vo) args.p_voltas_s = vo;
+    rpc('atleta_resultado_bloco', args).then(function (r) {
       if (r && r.ok) {
         var k = tid + '|' + code;
         if (r.apagado) { delete WODR[k]; st.textContent = 'Resultado apagado.'; }
-        else { WODR[k] = { treino_id: tid, bloco: code, data: r.data, tempo_s: tm, rondas: ro, reps: re, completo: co, nota: nota }; st.textContent = 'Guardado.'; }
+        else { WODR[k] = { treino_id: tid, bloco: code, data: r.data, tempo_s: tm, rondas: ro, reps: re, completo: co, nota: nota, voltas_s: vo }; st.textContent = 'Guardado.'; }
         if (!p.feito) { p.feito = r.data || HOJE; liveLocks(); liveRenderDays(); liveSkipBox(); if (/^Primeiro regista|^Não podes guardar/.test($('#status').textContent)) { liveWarn(false); $('#status').textContent = ''; } }
       }
       else st.textContent = r && r.erro === 'feito' ? 'Este treino já foi feito há mais de 7 dias.' : r && r.erro === 'ocupado' ? 'Já registaste outro treino nesse dia. Escolhe outro dia.' :
@@ -5011,7 +5031,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
         var L = por[aid].slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }), ev = '—';
         if (L.length > 1) { var d = wodScore(L[L.length - 1]) - wodScore(L[0]); ev = d > 0 ? '<span style="color:var(--accent)">melhorou</span>' : d < 0 ? '<span class="err">piorou</span>' : 'igual'; }
         h += '<tr><td><span class="who"><b>' + esc(nm[aid] ? nm[aid].n : '?') + '</b><small>' + esc(nm[aid] ? nm[aid].m : '') + '</small></span></td><td>' +
-          L.map(function (x) { return '<div><small>' + fmtD(x.data) + '</small> <b>' + esc(wodFmtRes(x)) + '</b>' + (x.nota ? ' <small>· ' + esc(x.nota) + '</small>' : '') + '</div>'; }).join('') + '</td><td>' + ev + '</td></tr>';
+          L.map(function (x) { return '<div><small>' + fmtD(x.data) + '</small> <b>' + esc(wodFmtRes(x)) + '</b>' + (x.voltas_s && x.voltas_s.length ? ' <small>· rondas ' + x.voltas_s.map(function (q) { return q == null ? '–' : Math.floor(q / 60) + ':' + ('0' + (q % 60)).slice(-2); }).join(' · ') + '</small>' : '') + (x.nota ? ' <small>· ' + esc(x.nota) + '</small>' : '') + '</div>'; }).join('') + '</td><td>' + ev + '</td></tr>';
       });
       h += '</tbody></table></div>';
     });
@@ -5370,7 +5390,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       tGet('notas_bloco', 'select=id,atleta_id,data,bloco,motivo,nota,resposta,resposta_em,resposta_lida&order=data,id').catch(function () { return tGet('notas_bloco', 'select=id,atleta_id,data,bloco,motivo,nota&order=data,id'); }),
       tGet('competicoes', 'select=id,atleta_id,data,nome,local,ref&order=data,id').catch(function () { return tGet('competicoes', 'select=id,atleta_id,data,nome,local&order=data,id'); }),
       tGet('faltas', 'select=id,atleta_id,data,motivo,nota,resposta,resposta_em,resposta_lida,treino:treinos(data,nome)&order=data,id').catch(function () { return tGet('faltas', 'select=id,atleta_id,data,motivo,nota,treino:treinos(data,nome)&order=data,id'); }).catch(function () { return []; }),
-      tGet('resultados_bloco', 'select=atleta_id,treino_id,data,bloco,formato,tempo_s,rondas,reps,completo,nota&order=data,id').catch(function () { return []; }),
+      tGet('resultados_bloco', 'select=atleta_id,treino_id,data,bloco,formato,tempo_s,rondas,reps,completo,nota,voltas_s&order=data,id').catch(function () { return []; }),
       tGet('treino_blocos', 'select=treino_id,bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s').catch(function () { return []; }),
       tGet('notas_vistas', 'select=tipo,nota_id,hash').catch(function () { return []; }),
       tGet('sessoes_modalidade', 'select=atleta_id,data,periodo,foco,minutos,pse,distancia_m&order=data,id').catch(function () { return []; }),
@@ -7613,7 +7633,8 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var x = '<div class="gfmt"><label class="gn">Circuito ' + n + ' · formato<select data-cf="formato" ' + at + '>' +
       [['fortime', 'For time'], ['amrap', 'AMRAP'], ['emom', 'EMOM'], ['tabata', 'Tabata'], ['livre', 'Livre (sem resultado)']].map(function (o) { return '<option value="' + o[0] + '"' + (fo === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
     if (fo !== 'livre') x += inp('nome', 'Nome do WOD (igual = comparável)', 'ex.: Fran', false);
-    if (fo === 'fortime') x += inp('rondas', 'Rondas', '4', true) + inp('tc_min', 'Time cap (min)', '20', true);
+    if (fo === 'fortime') x += inp('rondas', 'Rondas', '4', true) + inp('tc_min', 'Time cap (min)', '20', true) +
+      '<label class="gn">O atleta regista o tempo de cada ronda<select data-cf="voltas" ' + at + '><option value=""' + (f.voltas ? '' : ' selected') + '>Não</option><option value="1"' + (f.voltas ? ' selected' : '') + '>Sim</option></select></label>';
     if (fo === 'tabata') x += inp('trabalho', 'Trabalho (s)', '20', true) + inp('descanso', 'Descanso (s)', '10', true) + inp('rondas', 'Rondas', '8', true);
     if (fo === 'amrap') x += inp('duracao_min', 'Duração (min ou m:ss)', '12', false);
     if (fo === 'emom') x += inp('intervalo_min', 'A cada (min ou m:ss)', '1 ou 2:30', false) + inp('duracao_min', 'Duração total (min ou m:ss)', '12', false);
@@ -7747,7 +7768,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   }
   function gFetchPlan(aid, mon) {
     return tGet('treinos', 'atleta_id=eq.' + encodeURIComponent(aid) + '&data=gte.' + mon + '&data=lte.' + isoAdd(mon, 6) +
-      '&select=data,nome,tipo,treino_blocos(bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s,descricao),treino_itens(id,alt_de,bloco,ordem,series,reps,pede_registo,registo,grupo,circuito,descanso_s,pse_alvo,vel_alvo,teste,pede_video,nota,nota_bloco,papel,exercicios(nome))&order=data&treino_itens.order=ordem').then(function (rows) {
+      '&select=data,nome,tipo,treino_blocos(bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s,descricao,tempo_voltas),treino_itens(id,alt_de,bloco,ordem,series,reps,pede_registo,registo,grupo,circuito,descanso_s,pse_alvo,vel_alvo,teste,pede_video,nota,nota_bloco,papel,exercicios(nome))&order=data&treino_itens.order=ordem').then(function (rows) {
       var plan = gNewPlan(), n = 0;
       rows.forEach(function (t) {
         var i = isoDow(t.data);
@@ -7756,7 +7777,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
           var mm = /^(principal|aquecimento|preparacao|acessorio)(?:#(\d+))?$/.exec(b.bloco);
           if (!mm) return;
           var cfg = { formato: b.formato, nome: b.nome || '', rondas: b.rondas == null ? '' : String(b.rondas), tc_min: b.tc_min == null ? '' : String(b.tc_min),
-            duracao_min: (b.duracao_s || b.duracao_min) ? fmtMS(duS(b)) : '', trabalho: b.formato === 'tabata' && b.intervalo_s ? String(b.intervalo_s) : '', descanso: b.formato === 'tabata' && b.descanso_s != null ? String(b.descanso_s) : '', intervalo_min: (b.intervalo_s || b.intervalo_min) ? fmtMS(ivS(b)) : '', descricao: b.descricao || '' };
+            duracao_min: (b.duracao_s || b.duracao_min) ? fmtMS(duS(b)) : '', trabalho: b.formato === 'tabata' && b.intervalo_s ? String(b.intervalo_s) : '', descanso: b.formato === 'tabata' && b.descanso_s != null ? String(b.descanso_s) : '', intervalo_min: (b.intervalo_s || b.intervalo_min) ? fmtMS(ivS(b)) : '', descricao: b.descricao || '', voltas: b.tempo_voltas ? '1' : '' };
           if (mm[2]) { (plan[i].circ[mm[1]] = plan[i].circ[mm[1]] || {})[+mm[2]] = cfg; } else legacy[mm[1]] = cfg;
         });
         plan[i].tipo = t.tipo === 'agua' ? 'none' : t.tipo; plan[i].nome = t.tipo === 'agua' ? '' : (t.nome || '');
@@ -7857,7 +7878,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
           var fo = fm.formato || 'fortime';
           blk.push({ data: data, bloco: b[0] + '#' + cn, formato: fo, nome: String(fm.nome || '').trim(), rondas: fo === 'fortime' ? pi(fm.rondas) : fo === 'tabata' ? (pi(fm.rondas) || 8) : null, tc_min: fo === 'fortime' ? pi(fm.tc_min) : null,
             duracao_min: (fo === 'amrap' || fo === 'emom') && parseMS(fm.duracao_min) ? Math.max(1, Math.round(parseMS(fm.duracao_min) / 60)) : null, duracao_s: (fo === 'amrap' || fo === 'emom') ? parseMS(fm.duracao_min) : null,
-            intervalo_min: fo === 'emom' ? Math.max(1, Math.round((parseMS(fm.intervalo_min) || 60) / 60)) : null, intervalo_s: fo === 'emom' ? (parseMS(fm.intervalo_min) || 60) : fo === 'tabata' ? (pi(fm.trabalho) || 20) : null, descanso_s: fo === 'tabata' ? (String(fm.descanso || '').trim() === '' ? 10 : Math.max(0, parseInt(fm.descanso, 10) || 0)) : null, descricao: String(fm.descricao || '').trim() });
+            intervalo_min: fo === 'emom' ? Math.max(1, Math.round((parseMS(fm.intervalo_min) || 60) / 60)) : null, intervalo_s: fo === 'emom' ? (parseMS(fm.intervalo_min) || 60) : fo === 'tabata' ? (pi(fm.trabalho) || 20) : null, descanso_s: fo === 'tabata' ? (String(fm.descanso || '').trim() === '' ? 10 : Math.max(0, parseInt(fm.descanso, 10) || 0)) : null, descricao: String(fm.descricao || '').trim(), tempo_voltas: (fo === 'fortime' && fm.voltas) ? true : undefined });
         });
         var bi0 = d.itens.filter(function (it) { return it.bloco === b[0] && it.ex; }).map(function (it, ix) { return { it: it, ix: ix }; })
           .sort(function (p, q) { return ((p.it.c || 0) - (q.it.c || 0)) || (p.ix - q.ix); }).map(function (o) { return o.it; }), cur = null, ser = null, bi = [];
