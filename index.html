@@ -1531,7 +1531,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       var st = REX[id], bloco = ids[id];
       if (st && st.acao) {
         var mot = st.motivo || '';
-        out.push({ item_id: st.todo ? '' : id, bloco: bloco, acao: st.acao, motivo: mot, zona: (st.acao === 'dor' || mot === 'Dor') ? (st.zona || '') : '', troca_nome: st.acao === 'troquei' ? (st.troca || '') : '', nota: st.nota || '' });
+        out.push({ item_id: st.todo ? '' : id, origem: st.todo ? id : '', bloco: bloco, acao: st.acao, motivo: mot, zona: (st.acao === 'dor' || mot === 'Dor') ? (st.zona || '') : '', troca_nome: st.acao === 'troquei' ? (st.troca || '') : '', nota: st.nota || '' });
         if (st.todo && SREX[id] === 'item') out.push({ item_id: id, bloco: bloco, acao: '' });
         if (!st.todo && SREX[id] === 'bloco') out.push({ item_id: '', bloco: bloco, acao: '' });
       } else if (SREX[id]) {
@@ -3139,7 +3139,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   }
   function ntBlocoResp(p, bl) {
     var d = (p && p.feito) || HOJE, h = '';
-    NT.itens.forEach(function (x) { if (x.tipo === 'bloco' && x.data === d && x.bloco === bl.code && x.resposta) h += ntResp(x, true); });
+    NT.itens.forEach(function (x) { if ((x.tipo === 'bloco' || x.tipo === 'ex') && x.data === d && String(x.bloco || '').replace(/#\d+$/, '') === String(bl.code || '').replace(/#\d+$/, '') && x.resposta) h += ntResp(x, true); });
     return h;
   }
   function notasSync() {
@@ -5394,7 +5394,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       tGet('treino_blocos', 'select=treino_id,bloco,formato,nome,rondas,tc_min,duracao_min,intervalo_min,duracao_s,intervalo_s').catch(function () { return []; }),
       tGet('notas_vistas', 'select=tipo,nota_id,hash').catch(function () { return []; }),
       tGet('sessoes_modalidade', 'select=atleta_id,data,periodo,foco,minutos,pse,distancia_m&order=data,id').catch(function () { return []; }),
-      tGet('notas_exercicio', 'select=id,atleta_id,data,bloco,exercicio_nome,acao,motivo,zona,troca_nome,nota&order=data,criado').catch(function () { return []; })
+      tGet('notas_exercicio', 'select=id,atleta_id,data,item_id,bloco,exercicio_nome,acao,motivo,zona,troca_nome,nota,resposta,resposta_em,resposta_lida,historico,atleta_atalho,atleta_texto,atleta_resp_em,atleta_resp_lida,resolvida&order=data,criado').catch(function () { return []; })
     ]).then(function (r) {
       notasCarregarVistas(r[10]);
       RAWD = { D: { atletas: r[0], wellness: r[1], sessoes: r[2], treinos: r[3], registos: r[4], notas: r[5], competicoes: r[6], faltas: r[7], aulasnat: r[11] || [], notasEx: r[12] || [] }, wod: { res: r[8] || [], cfg: r[9] || [] }, hoje: hojeISO };
@@ -5558,9 +5558,11 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       if (!n.id || (atletaId && n.atleta_id !== atletaId)) return;
       var at = nom[n.atleta_id]; if (!at || at.ativo === false || (!atletaId && isEu(at))) return;
       var mot = rexMotivoTxt(n), h = notaHash(mot, n.nota);
-      var it = { tipo: 'ex', id: n.id, at: n.atleta_id, nome: at.nome, mod: at.grupo === 'pt' ? 'Online training' : (at.modalidade || ''), data: n.data, onde: (n.exercicio_nome || 'exercício') + ' (' + rexBlocoNome(n.bloco) + ')', motivo: mot, nota: n.nota || '', hash: h, resposta: '', resp_em: null, lida: false };
-      it.novo = NOTV['ex|' + n.id] !== h && n.data >= lim;
-      it.dor = n.acao === 'dor' || (n.acao === 'nao_fiz' && n.motivo === 'Dor') || (n.acao === 'troquei' && n.motivo === 'Dor');
+      var it = { tipo: 'ex', id: n.id, at: n.atleta_id, nome: at.nome, mod: at.grupo === 'pt' ? 'Online training' : (at.modalidade || ''), data: n.data, onde: rexOnde(n), motivo: mot, nota: n.nota || '', hash: h, resposta: n.resposta || '', resp_em: n.resposta_em || null, lida: !!n.resposta_lida, hist: n.historico || [], a_at: n.atleta_atalho || '', a_tx: n.atleta_texto || '', a_em: n.atleta_resp_em || null, a_lida: n.atleta_resp_lida !== false, resolvida: !!n.resolvida };
+      it.aresp = !!(it.a_at && it.a_em && it.resp_em && it.a_em >= it.resp_em);
+      it.anova = it.aresp && !it.a_lida && !it.resolvida;
+      it.novo = (NOTV['ex|' + n.id] !== h && n.data >= lim) || it.anova;
+      it.dor = n.acao === 'dor' || (n.acao === 'nao_fiz' && n.motivo === 'Dor') || (n.acao === 'troquei' && n.motivo === 'Dor') || (it.aresp && it.a_at === 'ainda_doi' && !it.resolvida);
       out.push(it);
     });
     out.sort(function (a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; });
@@ -5568,6 +5570,11 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   }
   var REX_BN = { aquecimento: 'Aquecimento', preparacao: 'Preparação', principal: 'Principal', acessorio: 'Acessório' };
   function rexBlocoNome(b) { return REX_BN[String(b || '').replace(/#\d+$/, '')] || String(b || ''); }
+  function rexOnde(n) {
+    var b = rexBlocoNome(n.bloco);
+    if (n.item_id) return (n.exercicio_nome || 'exercício') + ' (' + b + ')';
+    return n.exercicio_nome ? n.exercicio_nome + ' · em todo o bloco ' + b : 'Bloco ' + b + ' inteiro';
+  }
   function rexMotivoTxt(n) {
     if (n.acao === 'dor') return 'Dor' + (n.zona ? ' · ' + n.zona.toLowerCase() : '');
     if (n.acao === 'nao_fiz') return 'Não fez' + (n.motivo ? ' · ' + n.motivo.toLowerCase() : '') + (n.motivo === 'Dor' && n.zona ? ' · ' + n.zona.toLowerCase() : '');
@@ -5589,17 +5596,17 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
   }
   var NRESP = { edit: '' };
   function notaRespHtml(it) {
-    if (!it.id || it.tipo === 'ex') return '';
+    if (!it.id) return '';
     var key = it.tipo + '|' + it.id;
     if (NRESP.edit === key) return '<div class="nresp"><label class="small" for="nresp-t">Resposta ao atleta</label><textarea class="bnota" id="nresp-t" rows="3" placeholder="Escreve a resposta. O atleta vê-a na app.">' + esc(it.resposta || '') + '</textarea><div class="chips"><button class="primary" type="button" data-nresp-save="' + esc(key) + '" style="padding:8px 16px">Guardar resposta</button><button class="chip" type="button" data-nresp-x="1">Cancelar</button>' + (it.resposta ? '<button class="chip" type="button" data-nresp-del="' + esc(key) + '">Apagar resposta</button>' : '') + '</div><p class="small" id="nresp-m" role="status"></p></div>';
     if (it.resposta) return '<div class="nresp' + (it.lida ? ' lida' : '') + '"><b>A tua resposta</b> <span class="small">· ' + (it.lida ? 'lida pelo atleta' : 'ainda não lida pelo atleta') + '</span><div>' + esc(it.resposta).replace(/\n/g, '<br>') + '</div><button class="chip" type="button" data-nresp="' + esc(key) + '" style="margin-top:6px">Editar</button></div>';
     return '<button class="chip" type="button" data-nresp="' + esc(key) + '" style="margin-top:6px">Responder</button>';
   }
   function notaRespGuardar(key, txt) {
-    var pr = key.split('|'), tipo = pr[0], id = pr[1], tab = tipo === 'falta' ? 'faltas' : 'notas_bloco';
+    var pr = key.split('|'), tipo = pr[0], id = pr[1], tab = tipo === 'falta' ? 'faltas' : tipo === 'ex' ? 'notas_exercicio' : 'notas_bloco';
     var body = txt ? { resposta: txt, resposta_em: new Date().toISOString(), resposta_lida: false } : { resposta: null, resposta_em: null, resposta_lida: false };
     return tReq('/rest/v1/' + tab + '?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: body, headers: { Prefer: 'return=minimal' } }).then(function () {
-      var arr = tipo === 'falta' ? RAWD.D.faltas : RAWD.D.notas;
+      var arr = tipo === 'falta' ? RAWD.D.faltas : tipo === 'ex' ? RAWD.D.notasEx : RAWD.D.notas;
       (arr || []).forEach(function (n) { if (n.id === id) { n.resposta = body.resposta; n.resposta_em = body.resposta_em; n.resposta_lida = false; } });
     });
   }
@@ -5658,7 +5665,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var nv = notasLista(null).filter(function (x) { return x.novo; });
     if (!nv.length) return;
     el = document.createElement('div'); el.id = 't-notas'; el.className = 'mac-warn'; el.setAttribute('role', 'alert'); el.style.margin = '10px 14px';
-    el.innerHTML = '<b>Notas novas dos atletas · ' + nv.length + '</b>' + nv.slice(0, 6).map(function (x) { return '<div class="nota-it' + (x.dor ? ' n' : '') + '">' + notaTag(x) + '<b>' + esc(x.nome) + '</b> <span class="small">· ' + esc(x.onde) + ' · ' + fmtD(x.data) + '</span>' + (x.nota ? '<br><span class="small">“' + esc(x.nota.length > 140 ? x.nota.slice(0, 140) + '…' : x.nota) + '”</span>' : '') + '<br>' + (x.tipo === 'ex' ? '' : '<button class="chip" type="button" data-tn="' + esc(x.tipo + '|' + x.id + '|' + x.at) + '" style="margin-top:4px">Responder</button>') + '</div>'; }).join('') + (nv.length > 6 ? '<span class="small">e mais ' + (nv.length - 6) + '.</span><br>' : '') + '<span class="small">Também em Atletas, Calendário e notas.</span><br><button class="chip" id="t-notas-ok" type="button">Ok, vi</button>';
+    el.innerHTML = '<b>Notas novas dos atletas · ' + nv.length + '</b>' + nv.slice(0, 6).map(function (x) { return '<div class="nota-it' + (x.dor ? ' n' : '') + '">' + notaTag(x) + '<b>' + esc(x.nome) + '</b> <span class="small">· ' + esc(x.onde) + ' · ' + fmtD(x.data) + '</span>' + (x.nota ? '<br><span class="small">“' + esc(x.nota.length > 140 ? x.nota.slice(0, 140) + '…' : x.nota) + '”</span>' : '') + '<br>' + '<button class="chip" type="button" data-tn="' + esc(x.tipo + '|' + x.id + '|' + x.at) + '" style="margin-top:4px">Responder</button>' + '</div>'; }).join('') + (nv.length > 6 ? '<span class="small">e mais ' + (nv.length - 6) + '.</span><br>' : '') + '<span class="small">Também em Atletas, Calendário e notas.</span><br><button class="chip" id="t-notas-ok" type="button">Ok, vi</button>';
     v.insertBefore(el, v.firstChild);
     el.querySelectorAll('[data-tn]').forEach(function (b) { b.addEventListener('click', function () { var pr = b.getAttribute('data-tn').split('|'); notaIrResponder(pr[0] + '|' + pr[1], pr[2]); }); });
     $('#t-notas-ok').addEventListener('click', function () { notasMarcar(nv).then(function () { el.remove(); try { renderSemana(); } catch (e) { /* opcional */ } }); });
