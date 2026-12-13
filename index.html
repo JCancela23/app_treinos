@@ -400,6 +400,14 @@ table.rt { min-width: 0; font-size: .85rem; }
 .mac-lg .dot.f { background: rgba(46, 160, 67, .5); } .mac-lg .dot.p { background: rgba(11, 110, 138, .45); } .mac-lg .dot.x { background: rgba(224, 142, 0, .55); }
 .row2 { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .mac-warn { background: rgba(224, 142, 0, .18); border-radius: 10px; padding: 10px; margin: 10px 0; }
+.brand-t b { position: relative; }
+.gorro { position: absolute; left: -7px; top: -15px; pointer-events: none; }
+.fest { border-radius: 12px; padding: 12px 14px; margin: 10px 14px; }
+.fest b { display: block; margin-bottom: 4px; }
+.fest.natal { background: linear-gradient(135deg, rgba(170,26,26,.15), rgba(170,26,26,.05)); border-left: 4px solid #AA1A1A; }
+.fest.ano { background: linear-gradient(135deg, rgba(22,128,63,.15), rgba(22,128,63,.05)); border-left: 4px solid var(--accent); }
+.fest .ps { margin-top: 8px; font-size: .88rem; color: var(--muted); }
+.fest .sair { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 7px 16px; font-size: 1.15rem; line-height: 1; margin-top: 10px; }
 .mac-c { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
 .mac-c i { width: 100%; text-align: center; }
 .mac-ph { font-weight: 600; background: rgba(11, 110, 138, .12); border-radius: 99px; padding: 0 8px; }
@@ -3016,7 +3024,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
       hydrate(r);
       lsSet('alvo.sessao', JSON.stringify(sess));
       livePinPanel(!!r.pin_provisorio && !lsGet('alvo.skip.' + id), !!r.pin_provisorio);
-      liveMacProbe(); liveBday(); liveTourSoon();
+      liveMacProbe(); liveBday(); liveTourSoon(); try { liveFestas(); } catch (e) { /* opcional */ }
       rpc('atleta_registar_acesso', { p_atleta: id, p_pin: pin }).catch(function () { /* o registo de entradas nunca bloqueia a app */ });
       return { ok: true };
     });
@@ -3290,7 +3298,7 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     $('#mac-btn').hidden = true; $('#per-btn').hidden = true; $('#evo-btn').hidden = true; if ($('#sem-btn')) $('#sem-btn').hidden = true;
     var h = HOJE || localISO(), y = +h.slice(0, 4), m = +h.slice(5, 7);
     macLoad(y, m).then(function (d) {
-      if (d && d.ok) { $('#mac-btn').hidden = false; $('#per-btn').hidden = false; $('#evo-btn').hidden = false; if ($('#sem-btn')) $('#sem-btn').hidden = false; PTOK = true; if (HOME) { HC = {}; homeRender(); } liveWellAlert(); liveLocks(); liveRenderDays(); renderWork(); livePseFor(); }
+      if (d && d.ok) { $('#mac-btn').hidden = false; $('#per-btn').hidden = false; $('#evo-btn').hidden = false; if ($('#sem-btn')) $('#sem-btn').hidden = false; PTOK = true; if (HOME) { HC = {}; homeRender(); } liveWellAlert(); liveLocks(); liveRenderDays(); renderWork(); livePseFor(); try { liveFestas(); } catch (e) { /* opcional */ } }
     }).catch(function () {});
   }
   function macAb(n) { var w = String(n || '').trim().split(/\s+/)[0]; return w.length > 5 ? w.slice(0, 4) + '.' : w; }
@@ -6172,6 +6180,47 @@ table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;paddi
     var p = parseFloat(e.pa), txt = isFinite(p) ? (p % 1 ? String(p).replace('.', ',') : String(p)) : esc(String(e.pa));
     var dica = p >= 9.5 ? 'quase máximo: não dava para mais nenhuma repetição' : p >= 8.5 ? 'muito pesado: ainda dava para mais 1 repetição' : p >= 7.5 ? 'pesado: ainda dava para mais 2 repetições' : p >= 6.5 ? 'moderado-pesado: ainda dava para mais 3 repetições' : p >= 5 ? 'moderado: com margem confortável' : 'leve';
     return vb + '<div class="pse-alvo"><b>PSE alvo: ' + txt + '</b> <span>(' + dica + ')</span></div>' + vd;
+  }
+  /* ---------- Natal e ano novo (só Online training) ---------- */
+  var GORRO = '<svg class="gorro" viewBox="0 0 40 26" width="31" height="20" aria-hidden="true">' +
+    '<defs><linearGradient id="gorro-r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D32020"/><stop offset="1" stop-color="#8E1414"/></linearGradient></defs>' +
+    '<path d="M4 19 C4.5 9.5, 11 2.5, 19.5 3 C26 3.4, 30.5 7.5, 32 12.5 C32.6 14.6, 32.4 16.4, 31.6 17.8 L5.5 20.4 Z" fill="url(#gorro-r)"/>' +
+    '<path d="M8 6.5 C12 3.6, 16.5 3, 19.5 3.2 C15.5 4.2, 11.5 6.4, 9.2 8.8 Z" fill="#fff" opacity=".22"/>' +
+    '<rect x="2" y="17.2" width="30" height="6.4" rx="3.2" fill="#FBFBFB"/>' +
+    '<path d="M2 20.4 h30" stroke="#E6E6E6" stroke-width="1.1" opacity=".85"/>' +
+    '<circle cx="33.5" cy="13.2" r="4.6" fill="#FBFBFB"/><circle cx="32.2" cy="12" r="1.5" fill="#fff"/></svg>';
+  var FEST_PS = { 'db2ff748-5f4e-49f5-b1df-4ef41923908a': 'PS: não te ponhas a fazer burpees outra vez no dia 1, por favor! 😅' };
+  function festaDe(iso) {
+    var md = iso.slice(5), ano = +iso.slice(0, 4);
+    if (md >= '12-21' && md <= '12-26') return { k: 'natal', ano: ano };
+    if (md >= '12-29') return { k: 'ano', ano: ano + 1 };
+    if (md <= '01-02') return { k: 'ano', ano: ano };
+    return null;
+  }
+  function liveFestas() {
+    var g = document.querySelector('.brand-t b .gorro'); if (g) g.remove();
+    var old = document.getElementById('festa'); if (old) old.remove();
+    if (!sess || !(PTOK || ONL)) return;
+    var hoje = HOJE || localISO(), f = festaDe(hoje);
+    if (!f) return;
+    if (f.k === 'natal') {
+      var bt = document.querySelector('.brand-t b');
+      if (bt) { var w = document.createElement('span'); w.innerHTML = GORRO; bt.insertBefore(w.firstChild, bt.firstChild); }
+    }
+    var k = 'alvo.festa.' + sess.id + '.' + f.k + f.ano;
+    if (lsGet(k)) return;
+    var ps = f.k === 'ano' ? FEST_PS[sess.id] : null;
+    var el = document.createElement('div'); el.id = 'festa'; el.className = 'fest ' + f.k; el.setAttribute('role', 'status');
+    el.innerHTML = f.k === 'natal'
+      ? '<b>Boas festas! 🎄</b>Descansa junto de quem te faz bem e te dá força 🎁. O descanso também é treino. Faz o que der, quando der, e volta inteira/o. 💪' +
+        '<div><button class="sair" type="button" id="festa-x" aria-label="Fechar">🛷</button></div>'
+      : '<b>Bom ano! 🎉</b>Hoje fazes coisas que não fazias ✨ e é assim que quero que continues: 1% cada dia 📈. Que em ' + f.ano + ' continues a ser a pessoa que aparece, mesmo nos dias em que não apetece. 🥂' +
+        (ps ? '<div class="ps">' + esc(ps) + '</div>' : '') +
+        '<div><button class="sair" type="button" id="festa-x" aria-label="Fechar">🍾</button></div>';
+    var app = $('#atleta-app'); if (!app) return;
+    app.insertBefore(el, app.firstChild);
+    lsSet(k, hoje);   /* fica marcada como vista assim que aparece */
+    $('#festa-x').addEventListener('click', function () { el.remove(); });
   }
   /* ---------- parabéns no dia de anos ---------- */
   function liveBday() {
