@@ -7669,10 +7669,17 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       var resB = function (code) { var x = B && B.res[t.id + '|' + code]; return x ? '<div class="hwod">Resultado: <b>' + esc(wodFmtRes({ formato: (cfg[code] || {}).formato, completo: x.completo, tempo_s: x.tempo_s, rondas: x.rondas, reps: x.reps })) + '</b>' + (x.nota ? ' <small>· ' + esc(x.nota) + '</small>' : '') + '</div>' : ''; };
       h += '<p class="small" style="margin-top:6px"><b>' + esc(b[1]) + '</b></p>';
       if (cfg[b[0]]) h += '<div class="wodhead"><b>' + esc(wodTitle(cfg[b[0]])) + '</b>' + (cfg[b[0]].nome && cfg[b[0]].formato !== 'livre' ? '<span class="wodname">' + esc(cfg[b[0]].nome) + '</span>' : '') + '</div>';
-      var cs = []; its.forEach(function (it) { var c = it.circuito || 0; if (cs.indexOf(c) < 0) cs.push(c); });
-      cs.sort(function (p, q) { return p - q; }).forEach(function (c) {
+      var cs = [], porC = {};   /* unidades pela ordem real: exercícios soltos e circuitos no sítio onde estão */
+      its.forEach(function (it) {
+        var cc = it.circuito || 0, ul = cs[cs.length - 1];
+        if (cc > 0 && porC[cc]) { porC[cc].its.push(it); return; }
+        if (ul && ul.c === cc) { ul.its.push(it); return; }
+        var nu = { c: cc, its: [it] }; cs.push(nu); if (cc > 0) porC[cc] = nu;
+      });
+      cs.forEach(function (u) {
+        var c = u.c;
         if (c) { var cf = cfg[b[0] + '#' + c]; h += '<div class="wodhead"><b>Circuito ' + c + (cf ? ' · ' + esc(wodTitle(cf)) : '') + '</b>' + (cf && cf.nome && cf.formato !== 'livre' ? '<span class="wodname">' + esc(cf.nome) + '</span>' : '') + (cf && cf.descricao ? '<p class="small">' + esc(cf.descricao) + '</p>' : '') + '</div>'; }
-        h += linhas(its.filter(function (it) { return (it.circuito || 0) === c; })) + resB(b[0] + (c ? '#' + c : '')) + liveWodRest(cfg[b[0] + (c ? '#' + c : '')]);
+        h += linhas(u.its) + resB(b[0] + (c ? '#' + c : '')) + liveWodRest(cfg[b[0] + (c ? '#' + c : '')]);
       });
     });
     var sx = B && B.ses[t.id];
@@ -8491,9 +8498,9 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     });
     return gCodUnid(lista);
   }
-  function gSecHtml(i, d, bcode, c) {
+  function gSecHtml(i, d, bcode, c, only, semAdd) {
     var COD = gCodEd(d);
-    var its = d.itens.map(function (it, k) { return { it: it, k: k }; }).filter(function (o) { return o.it.bloco === bcode && (o.it.c || 0) === c; });
+    var its = d.itens.map(function (it, k) { return { it: it, k: k }; }).filter(function (o) { return o.it.bloco === bcode && (o.it.c || 0) === c && (!only || only.indexOf(o.k) >= 0); });
     var emom = c > 0 && !!(d.circ[bcode] && d.circ[bcode][c]) && /^(emom|amrap|tabata)$/.test(d.circ[bcode][c].formato);
     var x = its.map(function (o, pos) {
       var ex = gExByName(o.it.ex), reg = ex ? ex.registo : 'feito';
@@ -8522,6 +8529,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
         '<label class="gn">Quantidade<input data-f="altr" data-d="' + i + '" data-k="' + o.k + '" placeholder="' + esc(o.it.reps || '') + '" value="' + esc(o.it.altr || '') + '"></label>' +
         '</div><p class="small">Séries e quantidade ficam iguais às do original se deixares em branco. O atleta vê um botão para trocar para esta adaptação.</p></details></div>';
     }).join('');
+    if (semAdd) return x;
     return x + '<div class="gadd"><input class="dt" list="g-exlist" data-add="' + i + '|' + bcode + '|' + c + '" placeholder="' + (c ? 'Adicionar exercício ao circuito ' + c + '…' : 'Adicionar exercício…') + '" autocomplete="off"><button class="chip" data-act="add" data-d="' + i + '" data-b="' + bcode + '" data-c="' + c + '">Adicionar</button></div>';
   }
   function gRenderPlano() {
@@ -8584,9 +8592,24 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       x += cpx;
       if (d.tipo === 'gym') {
         GBL.forEach(function (b) {
-          x += '<div class="gblock"><p class="kicker">' + b[1] + '</p>' + gSecHtml(i, d, b[0], 0);
+          x += '<div class="gblock"><p class="kicker">' + b[1] + '</p>';
+          /* unidades (exercícios soltos e circuitos) pela ordem real em que estão no treino */
+          var un = [], porC = {};
+          d.itens.forEach(function (it, k) {
+            if (it.bloco !== b[0]) return;
+            var cc = it.c || 0, ul = un[un.length - 1];
+            if (cc > 0 && porC[cc]) { porC[cc].ks.push(k); return; }
+            if (ul && ul.c === cc) { ul.ks.push(k); return; }
+            var nu = { c: cc, ks: [k] }; un.push(nu); if (cc > 0) porC[cc] = nu;
+          });
           var cs = Object.keys(d.circ[b[0]] || {}).map(Number).sort(function (p, q) { return p - q; });
-          cs.forEach(function (n) { x += '<div class="gcirc">' + gCircHtml(i, b[0], d, n) + gSecHtml(i, d, b[0], n) + '</div>'; });
+          cs.forEach(function (n) { if (!porC[n]) { var nu2 = { c: n, ks: [] }; un.push(nu2); porC[n] = nu2; } });
+          if (!un.length || un[un.length - 1].c !== 0) un.push({ c: 0, ks: [] });   /* a caixa de adicionar fica no fim, onde o exercício novo vai parar */
+          var ult0 = -1; un.forEach(function (u, q) { if (u.c === 0) ult0 = q; });
+          un.forEach(function (u, q) {
+            if (u.c === 0) x += gSecHtml(i, d, b[0], 0, u.ks, q !== ult0);
+            else x += '<div class="gcirc">' + gCircHtml(i, b[0], d, u.c) + gSecHtml(i, d, b[0], u.c, u.ks.length ? u.ks : null) + '</div>';
+          });
           x += '<button class="chip" data-act="circ-add" data-d="' + i + '" data-b="' + b[0] + '">+ Adicionar circuito (For time, EMOM, AMRAP…)</button></div>';
         });
       }
@@ -8749,8 +8772,12 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
             duracao_min: (fo === 'amrap' || fo === 'emom') && parseMS(fm.duracao_min) ? Math.max(1, Math.round(parseMS(fm.duracao_min) / 60)) : null, duracao_s: (fo === 'amrap' || fo === 'emom') ? parseMS(fm.duracao_min) : null,
             intervalo_min: fo === 'emom' ? Math.max(1, Math.round((parseMS(fm.intervalo_min) || 60) / 60)) : null, intervalo_s: fo === 'emom' ? (parseMS(fm.intervalo_min) || 60) : fo === 'tabata' ? (pi(fm.trabalho) || 20) : null, descanso_s: fo === 'tabata' ? (String(fm.descanso || '').trim() === '' ? 10 : Math.max(0, parseInt(fm.descanso, 10) || 0)) : (fo !== 'livre' && parseMS(fm.descanso) > 0 ? parseMS(fm.descanso) : null), descricao: String(fm.descricao || '').trim(), tempo_voltas: (fo === 'fortime' && fm.voltas) ? true : undefined });
         });
-        var bi0 = d.itens.filter(function (it) { return it.bloco === b[0] && it.ex; }).map(function (it, ix) { return { it: it, ix: ix }; })
-          .sort(function (p, q) { return ((p.it.c || 0) - (q.it.c || 0)) || (p.ix - q.ix); }).map(function (o) { return o.it; }), cur = null, ser = null, bi = [];
+        var pc = {};   /* cada circuito guarda a posição do seu primeiro exercício, para ficar no sítio certo */
+        var bi0 = d.itens.filter(function (it) { return it.bloco === b[0] && it.ex; }).map(function (it, ix) {
+          var cc = it.c || 0; if (cc > 0 && pc[cc] == null) pc[cc] = ix;
+          return { it: it, ix: ix, rk: cc > 0 ? pc[cc] : ix };
+        })
+          .sort(function (p, q) { return (p.rk - q.rk) || (p.ix - q.ix); }).map(function (o) { return o.it; }), cur = null, ser = null, bi = [];
         var bbIt = function (cf, p, papel) { return { bloco: b[0], c: 0, ex: String(cf[p + 'ex']).trim(), series: '1', reps: String(cf[p + 'q'] || '').trim(), unid: cf[p + 'u'] || '', mreg: cf[p + 't'] ? 'tempo' : 'feito', pede: !!cf[p + 't'], lig: false, desc: '', pse: '', vel: '', teste: false, pv: false, nota: papel === 'buyin' ? 'Buy in' : 'Buy out', nb: '', papel: papel }; };
         bi0.forEach(function (it, ix) {
           var cf = it.c ? (d.circ[b[0]] || {})[it.c] : null, ft = !!(cf && cf.formato === 'fortime');
