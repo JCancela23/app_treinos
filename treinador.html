@@ -648,6 +648,8 @@ body:has(#view-treinador:not([hidden])) #mods { display: none; }
 body:has(#view-treinador:not([hidden])) #view-treinador .panel:has(#t-date) { display: none; }
 body:has(#view-treinador:not([hidden])) #filtros > header { display: none; }
 body:has(#view-treinador:not([hidden])) #filtros .field:has(#f-atleta) { display: none; }
+body:has(#view-treinador:not([hidden])) #filtros.pick-atl .field:has(#f-atleta) { display: grid; }
+#filtros.pick-atl .field label { font-size: .8rem; color: var(--muted); font-weight: 600; }
 #d-nome { margin: 8px 0 0; font-weight: 800; font-size: 1.15rem; letter-spacing: -.2px; }
 body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-space: nowrap; }
 </style>
@@ -5545,6 +5547,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     if (SEMM === 'acessos') acCarregar();
     if (SEMM === 'hoje') hojeCarregar();
   }
+  var ATSEL = 0;
   function applyTab() {
     var nav = $('#t-nav'); if (nav) nav.hidden = false;
     var on = TAB === 'online';
@@ -5554,6 +5557,12 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     ['t-notas', 't-acwr', 't-walert', 't-bday'].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = TAB === 'eu' || ((id === 't-acwr' || id === 't-walert') && TAB !== 'semana'); });
     if (!ONSECS.some(function (s) { return s[0] === ONSUB; })) ONSUB = 'alunos';
     var showDados = TAB === 'dados' || TAB === 'eu' || (on && ONSUB === 'dados');
+    var ffl = $('#filtros'); if (ffl) ffl.classList.toggle('pick-atl', !!(on && ONSUB === 'dados' && ATLETAS.filter(function (a) { return a.id; }).length > 1));
+    if (ffl && !ffl.getAttribute('data-selatl')) {
+      ffl.setAttribute('data-selatl', '1');
+      var fa9 = $('#f-atleta');
+      if (fa9) fa9.addEventListener('change', function () { var v9 = $('#view-treinador'); if (v9 && !v9.hidden && !ATSEL) { ATSEL = 1; try { applyTab(); } finally { ATSEL = 0; } } });
+    }
     var gKey = on ? ONG[ONSUB] : null;
     var secs = DSECS.filter(function (s) { return !(on && (s[0] === 'p-rep' || s[0] === 'equipa')) && !(TAB === 'eu' && s[0] === 'equipa'); }).map(function (s) { return on && s[0] === 'cal' ? ['cal', 'Notas'] : s; });
     document.querySelectorAll('.onhide').forEach(function (e) { e.hidden = on; });
