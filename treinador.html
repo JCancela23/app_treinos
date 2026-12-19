@@ -4266,7 +4266,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       idx[a.id] = k;
       var rec = [];
       for (var i = 0; i <= TODAY_I; i++) rec.push({ w: null, ses: [], ton: 0, tu: 0, tp: {}, core: {}, falta: null });
-      return { id: a.id, n: a.nome, m: a.modalidade, g: a.grupo === 'pt' ? 'pt' : 'atleta', pres: a.grupo === 'presencial', rec: rec, cdias: {}, faltas: [], loads: {}, cmj: [], bj: [], vbt: [], core: (function () { var o = {}; CORE_KEYS.forEach(function (k) { o[k] = []; o['r_' + k] = []; }); return o; })(), plan: {} };
+      return { id: a.id, n: a.nome, m: a.modalidade, ob: a.objetivo || '', g: a.grupo === 'pt' ? 'pt' : 'atleta', pres: a.grupo === 'presencial', rec: rec, cdias: {}, faltas: [], loads: {}, cmj: [], bj: [], vbt: [], core: (function () { var o = {}; CORE_KEYS.forEach(function (k) { o[k] = []; o['r_' + k] = []; }); return o; })(), plan: {} };
     });
     function at(id, iso) {
       var k = idx[id], i = fromISO(iso);
@@ -5685,7 +5685,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       p.hidden = true;
     });
     var dn = $('#d-nav');
-    if (dn) { var fa0 = $('#f-atleta'), at0 = fa0 && ATLETAS[+fa0.value]; if ($('#d-nome')) $('#d-nome').textContent = at0 && DSUB !== 'p-rep' ? at0.n + ' · ' + at0.m : (DSUB === 'p-rep' ? 'Relatório' : '');
+    if (dn) { var fa0 = $('#f-atleta'), at0 = fa0 && ATLETAS[+fa0.value]; if ($('#d-nome')) $('#d-nome').textContent = at0 && DSUB !== 'p-rep' ? at0.n + ' · ' + at0.m + (at0.ob ? ' · ' + at0.ob : '') : (DSUB === 'p-rep' ? 'Relatório' : '');
       dn.hidden = !showDados || DSUB === 'equipa'; dn.style.order = '-3';
       $('#d-tabs').innerHTML = secs.map(function (s) { return s[0] === 'equipa' ? '<button class="chip" data-d2="equipa" aria-pressed="false">‹ Equipa</button>' : '<button class="chip" data-d2="' + s[0] + '" aria-pressed="' + (s[0] === DSUB) + '">' + s[1] + '</button>'; }).join('');
     }
@@ -5817,7 +5817,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     var hojeISO = localISO();
     $('#t-err').textContent = '';
     return Promise.all([
-      tGet('atletas', 'select=id,nome,modalidade,grupo,ativo&order=nome,id'),
+      tGet('atletas', 'select=id,nome,modalidade,grupo,ativo,objetivo&order=nome,id').catch(function () { return tGet('atletas', 'select=id,nome,modalidade,grupo,ativo&order=nome,id'); }),
       tGet('wellness', 'select=atleta_id,data,sono,fadiga,dor,stress&order=data,id'),
       tGet('sessoes', 'select=atleta_id,data,pse,minutos&order=data,id'),
       tGet('treinos', 'select=atleta_id,data,tipo&order=data,id'),
@@ -7098,7 +7098,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
           '<div class="field"><label for="ge-mod">Modalidade</label><input class="dt" id="ge-mod" list="ga-mods" value="' + esc(a._mod || a.modalidade) + '"></div>' +
           gEspHtml('ge', a) +
           (G.hasEmail && a.grupo === 'pt' ? '<div class="field"><label for="ge-email">Email (entra na app com ele e o PIN)</label><input class="dt" id="ge-email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" value="' + esc(a.email || '') + '" placeholder="nome@email.pt"></div>' : '') +
-          (G.hasPerfil && a.grupo === 'pt' ? '<div class="field"><label for="ge-obj">Objetivo (o aluno vê no perfil)</label><input class="dt" id="ge-obj" maxlength="120" value="' + esc(a.objetivo || '') + '" placeholder="ex.: fazer a primeira suspensão completa"></div>' +
+          (G.hasPerfil && (a.grupo === 'pt' || a.grupo === 'presencial') ? '<div class="field"><label for="ge-obj">Objetivo' + (a.grupo === 'pt' ? ' (o aluno vê no perfil)' : '') + '</label><input class="dt" id="ge-obj" maxlength="120" value="' + esc(a.objetivo || '') + '" placeholder="ex.: fazer a primeira suspensão completa"></div>' +
             '<div class="field"><label for="ge-ini">Início do programa</label><input class="dt" type="date" id="ge-ini" value="' + esc(a.inicio_programa || '') + '"></div>' +
             '<div class="field"><label for="ge-lim">Limitações (o aluno também pode preencher)</label><textarea class="dt" id="ge-lim" rows="3" maxlength="500" placeholder="ex.: ombro direito, evitar sobrecarga acima da cabeça">' + esc(a.limitacoes || '') + '</textarea><p class="small">Dado de saúde: escreve só o que o aluno te disse e que precisas para planear.</p></div>' : '') +
           '<div class="field"><label for="ge-sem">Semanas que o atleta vê</label><select class="sel" id="ge-sem">' +
