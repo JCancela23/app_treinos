@@ -5185,13 +5185,106 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   (function () {
     var v = $('#view-treinador'), ref = $('#g-panel'); if (!v || !ref) return;
     var st = document.createElement('style');
-    st.textContent = '.tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tt-c{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px;text-align:left;display:grid;gap:2px}.tt-c[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}.tt-c b{font-size:1.35rem;line-height:1.1}.tt-c small{color:var(--muted);font-size:.74rem;font-weight:600}.tt-n{font-weight:700;font-size:.85rem}.tt-sc{overflow:auto;max-height:320px}.tt-t{width:100%;border-collapse:collapse;font-size:.85rem}.tt-t th{font-size:.7rem;color:var(--muted);text-align:left;padding:4px 8px 4px 0}.tt-t td{padding:7px 6px 7px 0;border-top:1px solid var(--line);white-space:nowrap}.tt-best td{background:var(--warn-soft)}.tt-o{font-size:.72rem;border-radius:99px;padding:1px 7px;background:var(--bg);color:var(--muted);font-weight:700}';
+    st.textContent = '.tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tt-c{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px;text-align:left;display:grid;gap:2px}.tt-c[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}.tt-c b{font-size:1.35rem;line-height:1.1}.tt-c small{color:var(--muted);font-size:.74rem;font-weight:600}.tt-n{font-weight:700;font-size:.85rem}.tt-sc{overflow:auto;max-height:320px}.tt-t{width:100%;border-collapse:collapse;font-size:.85rem}.tt-t th{font-size:.7rem;color:var(--muted);text-align:left;padding:4px 8px 4px 0}.tt-t td{padding:7px 6px 7px 0;border-top:1px solid var(--line);white-space:nowrap}.tt-best td{background:var(--warn-soft)}.tt-o{font-size:.72rem;border-radius:99px;padding:1px 7px;background:var(--bg);color:var(--muted);font-weight:700}.fb-b{font-size:.74rem;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:2px 9px;font-weight:700;cursor:pointer;color:var(--muted)}.fb-b.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}.fb-ov{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:16px;z-index:90}.fb-bx{background:var(--surface);border-radius:12px;padding:12px;max-width:min(92vw,620px);display:grid;gap:8px}.fb-bx img{max-width:100%;max-height:70vh;border-radius:8px;display:block}';
     document.head.appendChild(st);
     var p = document.createElement('div'); p.className = 'panel'; p.id = 'p-testes'; p.hidden = true; v.insertBefore(p, ref);
-    p.addEventListener('click', function (e) { var c = e.target.closest('[data-tt]'); if (c) { EQT.sel = EQT.sel === c.getAttribute('data-tt') ? '' : c.getAttribute('data-tt'); testesRender(); } });
+    p.addEventListener('click', function (e) {
+      var fa = $('#f-atleta'), a = fa && ATLETAS[+fa.value];
+      var ad = e.target.closest('[data-fbadd]');
+      if (ad && a) { e.stopPropagation(); fbEscolher(a.id, ad.getAttribute('data-fbadd'), ad.getAttribute('data-fbd')); return; }
+      var vr = e.target.closest('[data-fbver]');
+      if (vr && a) { e.stopPropagation(); fbVer(vr.getAttribute('data-fbver'), vr.getAttribute('data-fbid'), a.id, vr.getAttribute('data-fbt'), vr.getAttribute('data-fbd')); return; }
+      var c = e.target.closest('[data-tt]'); if (c) { EQT.sel = EQT.sel === c.getAttribute('data-tt') ? '' : c.getAttribute('data-tt'); testesRender(); }
+    });
     $('#f-atleta').addEventListener('change', function () { if (DSUB === 'testes') { EQT.sel = ''; testesRender(); } });
   })();
-  function ttOrigem(o) { return o === 'vald' ? 'VALD' : o === 'campo' ? 'Campo' : o === 'manual' ? 'Manual' : (o || ''); }
+  function ttOrigem(o) { return o === 'vald' ? 'VALD' : o === 'campo' ? 'Campo' : o === 'manual' ? 'Manual' : o === 'video' ? 'Vídeo' : (o || ''); }
+  /* ---------- Fotos dos testes (armazenamento privado no Supabase) ---------- */
+  var FB = { cache: {}, busy: false };
+  function fbList(aid) {
+    if (FB.cache[aid]) return Promise.resolve(FB.cache[aid]);
+    return tGet('fotos_benchmark', 'select=id,teste_id,caminho,legenda&atleta_id=eq.' + encodeURIComponent(aid) + '&order=criado_em')
+      .then(function (r) { FB.cache[aid] = r || []; return FB.cache[aid]; })
+      .catch(function () { FB.cache[aid] = []; return FB.cache[aid]; });
+  }
+  function fbDe(aid, tid) { var L = FB.cache[aid] || []; for (var i = 0; i < L.length; i++) if (L[i].teste_id === tid) return L[i]; return null; }
+  function fbShrink(file, max, q) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onerror = function () { rej(new Error('Não consegui ler o ficheiro.')); };
+      fr.onload = function () {
+        var im = new Image();
+        im.onerror = function () { rej(new Error('O ficheiro não é uma imagem.')); };
+        im.onload = function () {
+          var s = Math.min(1, max / Math.max(im.width, im.height));
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s));
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          c.toBlob(function (b) { b ? res(b) : rej(new Error('Não consegui converter a imagem.')); }, 'image/jpeg', q);
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function fbPut(aid, tid, data, file) {
+    var caminho = aid + '/' + (tid || 'solto') + '-' + Date.now() + '.jpg';
+    return fbShrink(file, 1200, 0.75).then(function (blob) {
+      return tok().then(function (t) {
+        return fetch(SUPA.url + '/storage/v1/object/benchmarks/' + caminho, {
+          method: 'POST', headers: { apikey: SUPA.key, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }, body: blob
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (x) { throw new Error(x || ('Erro ' + r.status)); });
+        return tReq('/rest/v1/fotos_benchmark', { method: 'POST', body: { atleta_id: aid, teste_id: tid, data: data, caminho: caminho }, headers: { Prefer: 'return=representation' } });
+      }).then(function (rows) { delete FB.cache[aid]; return rows; });
+    });
+  }
+  function fbUrl(caminho) {
+    return tok().then(function (t) {
+      return api('/storage/v1/object/sign/benchmarks/' + caminho, { method: 'POST', body: { expiresIn: 3600 }, token: t });
+    }).then(function (j) { return SUPA.url + '/storage/v1' + (j && j.signedURL ? j.signedURL : ''); });
+  }
+  function fbApagar(id, aid, caminho) {
+    return tReq('/rest/v1/fotos_benchmark?id=eq.' + encodeURIComponent(id), { method: 'DELETE' }).then(function () {
+      delete FB.cache[aid];
+      if (!caminho) return;
+      return tok().then(function (t) {   /* tira também a imagem do armazenamento, para não ficar lixo */
+        return fetch(SUPA.url + '/storage/v1/object/benchmarks/' + caminho, { method: 'DELETE', headers: { apikey: SUPA.key, Authorization: 'Bearer ' + t } });
+      }).catch(function () { });
+    });
+  }
+  function fbEscolher(aid, tid, data) {
+    if (FB.busy) return;
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0]; document.body.removeChild(inp); if (!f) return;
+      FB.busy = true; var p = $('#p-testes'); if (p) { var av = document.createElement('p'); av.className = 'small'; av.id = 'fb-av'; av.textContent = 'A guardar a foto…'; p.appendChild(av); }
+      fbPut(aid, tid, data, f).then(function () { FB.busy = false; testesRender(); })
+        .catch(function (e) { FB.busy = false; var a = $('#fb-av'); if (a) { a.className = 'err'; a.textContent = 'Não guardou: ' + (e && e.message ? e.message : e); } });
+    });
+    inp.click();
+  }
+  function fbVer(caminho, id, aid, tid, data) {
+    var ov = document.createElement('div'); ov.className = 'fb-ov';
+    ov.innerHTML = '<div class="fb-bx"><p class="small" style="margin:0 0 6px">A abrir…</p></div>';
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-fbx]')) document.body.removeChild(ov); });
+    document.body.appendChild(ov);
+    fbUrl(caminho).then(function (u) {
+      ov.querySelector('.fb-bx').innerHTML = '<img src="' + esc(u) + '" alt="Foto do teste"><div class="chips"><button type="button" class="chip" data-fbx="1">Fechar</button><button type="button" class="chip" data-fbtroca="1">Trocar foto</button><button type="button" class="chip" data-fbdel="' + esc(id) + '">Apagar foto</button></div>';
+    }).catch(function (e) { ov.querySelector('.fb-bx').innerHTML = '<p class="err">' + esc(netErr(e)) + '</p><div class="chips"><button type="button" class="chip" data-fbx="1">Fechar</button></div>'; });
+    ov.addEventListener('click', function (e) {
+      if (e.target.closest('[data-fbtroca]')) {
+        if (!confirm('Trocar esta foto? A atual é apagada.')) return;
+        fbApagar(id, aid, caminho).then(function () { if (ov.parentNode) document.body.removeChild(ov); fbEscolher(aid, tid, data); });
+        return;
+      }
+      var d = e.target.closest('[data-fbdel]'); if (!d) return;
+      if (!confirm('Apagar esta foto? Não dá para recuperar.')) return;
+      fbApagar(d.getAttribute('data-fbdel'), aid, caminho).then(function () { if (ov.parentNode) document.body.removeChild(ov); testesRender(); });
+    });
+  }
   function ttDelta(x, p) {
     if (!p) return '';
     var d = +x.valor - +p.valor; if (d === 0) return '<span class="small">=</span>';
@@ -5238,15 +5331,19 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       if (gr[EQT.sel]) {
         var L2 = gr[EQT.sel], cj2 = L2[0].unidade === 'wkg' && /^cmj/i.test(L2[0].nome), ms2 = L2[0].unidade === 'ms', pu2 = ms2 && /^pull/i.test(L2[0].nome), m2 = L2[L2.length - 1].melhor === 'menos', v2 = L2.map(function (x) { return +x.valor; }), b2 = m2 ? Math.min.apply(null, v2) : Math.max.apply(null, v2);
         det = '<div><p class="kicker" style="margin:0 0 4px">' + esc(L2[0].nome) + ' · todos os registos</p>' + ttChart(L2, m2) +
-          '<div class="tt-sc"><table class="tt-t"><thead><tr><th>Data</th><th>Valor</th><th>Variação</th>' + (cj2 ? '<th>Salto (cm)</th><th>RSI mod</th><th>Peso (kg)</th>' : '') + (ms2 ? '<th>Peso (kg)</th>' + (pu2 ? '<th>Potência (W)</th>' : '') : '') + '<th>Origem</th></tr></thead><tbody>' +
-          L2.map(function (x, i) { return { x: x, p: L2[i - 1] }; }).reverse().map(function (o) { var b = +o.x.valor === b2; return '<tr' + (b ? ' class="tt-best"' : '') + '><td>' + esc(o.x.data.slice(8, 10) + '/' + o.x.data.slice(5, 7) + '/' + o.x.data.slice(2, 4)) + '</td><td><b>' + esc(eqTesVal(o.x)) + '</b>' + (b ? ' ★' : '') + '</td><td>' + ttDelta(o.x, o.p) + '</td>' + (cj2 ? (function () { var e = o.x.extra || {}, f = function (v) { return v == null ? '–' : esc(String(v).replace('.', ',')); }; return '<td>' + f(e.altura_cm) + '</td><td>' + f(e.rsi_mod) + '</td><td>' + f(o.x.peso_kg) + '</td>'; })() : '') + (ms2 ? (function () { var pw = eqPeso(o.x, rows), w = o.x.extra && o.x.extra.potencia_w != null ? +o.x.extra.potencia_w : (pu2 && pw ? Math.round(+o.x.valor * 9.81 * pw.kg) : null); return '<td>' + (pw ? esc(String(pw.kg).replace('.', ',')) + (pw.inf ? ' <span class="tt-o" title="peso da VALD mais próximo">VALD</span>' : '') : '–') + '</td>' + (pu2 ? '<td>' + (w != null ? '<b>' + w + '</b>' : '–') + '</td>' : ''); })() : '') + '<td><span class="tt-o">' + esc(ttOrigem(o.x.origem)) + '</span>' + (o.x.validado === false ? ' <span class="tt-o">por validar</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+          '<div class="tt-sc"><table class="tt-t"><thead><tr><th>Data</th><th>Valor</th><th>Variação</th>' + (cj2 ? '<th>Salto (cm)</th><th>RSI mod</th><th>Peso (kg)</th>' : '') + (ms2 ? '<th>Peso (kg)</th>' + (pu2 ? '<th>Potência (W)</th>' : '') : '') + '<th>Origem</th><th>Foto</th></tr></thead><tbody>' +
+          L2.map(function (x, i) { return { x: x, p: L2[i - 1] }; }).reverse().map(function (o) { var b = +o.x.valor === b2; return '<tr' + (b ? ' class="tt-best"' : '') + '><td>' + esc(o.x.data.slice(8, 10) + '/' + o.x.data.slice(5, 7) + '/' + o.x.data.slice(2, 4)) + '</td><td><b>' + esc(eqTesVal(o.x)) + '</b>' + (b ? ' ★' : '') + '</td><td>' + ttDelta(o.x, o.p) + '</td>' + (cj2 ? (function () { var e = o.x.extra || {}, f = function (v) { return v == null ? '–' : esc(String(v).replace('.', ',')); }; return '<td>' + f(e.altura_cm) + '</td><td>' + f(e.rsi_mod) + '</td><td>' + f(o.x.peso_kg) + '</td>'; })() : '') + (ms2 ? (function () { var pw = eqPeso(o.x, rows), w = o.x.extra && o.x.extra.potencia_w != null ? +o.x.extra.potencia_w : (pu2 && pw ? Math.round(+o.x.valor * 9.81 * pw.kg) : null); return '<td>' + (pw ? esc(String(pw.kg).replace('.', ',')) + (pw.inf ? ' <span class="tt-o" title="peso da VALD mais próximo">VALD</span>' : '') : '–') + '</td>' + (pu2 ? '<td>' + (w != null ? '<b>' + w + '</b>' : '–') + '</td>' : ''); })() : '') + '<td><span class="tt-o">' + esc(ttOrigem(o.x.origem)) + '</span>' + (o.x.validado === false ? ' <span class="tt-o">por validar</span>' : '') + '</td><td>' + (function () { var ft = fbDe(a.id, o.x.id); return ft ? '<button type="button" class="fb-b on" data-fbver="' + esc(ft.caminho) + '" data-fbid="' + esc(ft.id) + '" data-fbt="' + esc(o.x.id) + '" data-fbd="' + esc(o.x.data) + '">ver</button>' : '<button type="button" class="fb-b" data-fbadd="' + esc(o.x.id) + '" data-fbd="' + esc(o.x.data) + '">+ foto</button>'; })() + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
       }
       p.innerHTML = '<header><div><p class="kicker">' + esc(a.n) + ' · ' + esc(a.m) + '</p><h2>Testes</h2></div><button type="button" class="tt-plus tt-mini" data-tesnovo="1" aria-label="Adicionar teste"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header><div class="tt-g">' + cards + '</div>' + (det || '<p class="small" style="margin:0">Toca num teste para ver todos os registos, com datas e valores. ★ é o melhor valor.</p>');
     }
-    if (EQT.cache[a.id]) { draw(EQT.cache[a.id]); return; }
+    if (EQT.cache[a.id] && FB.cache[a.id]) { draw(EQT.cache[a.id]); return; }
     p.innerHTML = '<p class="note">A carregar…</p>';
     var q = 'atleta_id=eq.' + encodeURIComponent(a.id) + '&order=data,id';
-    tGet('testes', 'select=id,data,nome,valor,unidade,melhor,validado,origem,peso_kg,extra&' + q).catch(function () { return tGet('testes', 'select=id,data,nome,valor,unidade,melhor,validado,origem&' + q); }).catch(function () { return tGet('testes', 'select=id,data,nome,valor,unidade,melhor&' + q); }).then(function (r) { EQT.cache[a.id] = r || []; if (DSUB === 'testes' && ATLETAS[+$('#f-atleta').value] === a) draw(EQT.cache[a.id]); }).catch(function (e) { p.innerHTML = '<p class="err">' + esc(netErr(e)) + '</p>'; });
+    var pt = EQT.cache[a.id] ? Promise.resolve(EQT.cache[a.id])
+      : tGet('testes', 'select=id,data,nome,valor,unidade,melhor,validado,origem,peso_kg,extra&' + q).catch(function () { return tGet('testes', 'select=id,data,nome,valor,unidade,melhor,validado,origem&' + q); }).catch(function () { return tGet('testes', 'select=id,data,nome,valor,unidade,melhor&' + q); });
+    pt.then(function (r) { EQT.cache[a.id] = r || []; return fbList(a.id); })
+      .then(function () { if (DSUB === 'testes' && ATLETAS[+$('#f-atleta').value] === a) draw(EQT.cache[a.id]); })
+      .catch(function (e) { p.innerHTML = '<p class="err">' + esc(netErr(e)) + '</p>'; });
   }
 
   /* ---------- Atleta › Força: condições comparáveis (exercício + repetições), ★ fixados, histórico completo ---------- */
