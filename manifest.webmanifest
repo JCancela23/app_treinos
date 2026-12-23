@@ -1,1 +1,1 @@
-{"name":"1%","short_name":"1%","lang":"pt-PT","id":"./?app=2027","start_url":"./?app=2027","scope":"./","display":"standalone","background_color":"#F2F5F1","theme_color":"#0D120F","icons":[{"src":"icon-atleta.png","sizes":"180x180","type":"image/png"}]}
+{"name":"1%","short_name":"1%","lang":"pt-PT","id":"./?app=2027","start_url":"./?app=2027","scope":"./","display":"standalone","background_color":"#F2F5F1","theme_color":"#0D120F","icons":[{"src":"icon-atleta.png?v=2","sizes":"180x180","type":"image/png"},{"src":"icon-atleta-512.png","sizes":"512x512","type":"image/png"}]}
