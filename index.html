@@ -682,9 +682,9 @@ html.nd .ex { border: 0; border-radius: 18px; background: var(--surface); paddin
 .nd-foto { display: block; width: calc(100% + 28px); margin: -14px -14px 0; border: 0; padding: 0; aspect-ratio: 16 / 9; max-height: 230px; border-radius: 18px 18px 0 0; overflow: hidden; background: #14532F; position: relative; } .nd-foto img { width: 100%; height: 100%; object-fit: cover; display: block; } .nd-foto.sem { aspect-ratio: auto; height: 72px; }
 .nd-foto .nd-l { position: absolute; left: 10px; top: 10px; background: #0D120F; color: #fff; border-radius: 10px; padding: 3px 11px; font: 700 1.4rem/1.2 var(--font-display); } .nd-play { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; padding-left: 3px; }
 .nd-nt { justify-self: start; border: 0; background: none; padding: 0; min-height: 44px; color: var(--muted); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-html.nd #pag-nav { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; background: var(--bg); padding: 10px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); z-index: 40; justify-content: center; } html.nd #pag-nav button { min-height: 56px; border-radius: 16px; font-size: 1.1rem; max-width: 640px; } html.nd #pag-nav button:not(.p) { flex: 0 0 60px; display: flex; align-items: center; justify-content: center; padding: 0; }
+html.nd #pag-nav { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; background: var(--bg); padding: 10px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); z-index: 40; justify-content: center; } html.nd #pag-nav button { min-height: 56px; border-radius: 16px; font-size: 1.1rem; max-width: 640px; } html.nd #pag-nav button:not(.p) { flex: 0 0 60px; min-width: 60px; display: flex; align-items: center; justify-content: center; padding: 0; }
 html.nd:not(.nd-treino) #pag-nav { display: none; }
-html.nd .pag-end #pag-nav { right: auto; border: 0; background: none; } html.nd .pag-end #pse-panel #save { position: fixed; z-index: 41; bottom: calc(12px + env(safe-area-inset-bottom)); left: max(86px, calc(env(safe-area-inset-left) + 86px)); right: max(16px, env(safe-area-inset-right)); width: auto; min-height: 56px; border-radius: 16px; font-size: 1.1rem; }
+html.nd .pag-end #pag-nav { right: auto; border: 0; background: none; justify-content: flex-start; } html.nd .pag-end #pse-panel #save { position: fixed; z-index: 41; bottom: calc(12px + env(safe-area-inset-bottom)); left: max(86px, calc(env(safe-area-inset-left) + 86px)); right: max(16px, env(safe-area-inset-right)); width: auto; min-height: 56px; border-radius: 16px; font-size: 1.1rem; }
 html.nd-treino .pag-end::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(78px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); z-index: 39; }
 #nd-calma { display: grid; gap: 12px; } #nd-calma h1 { font-size: 2.9rem; line-height: .95; } html.nd #pse-panel h2 { font-family: var(--font-body); font-weight: 600; font-size: 1.15rem; }
 .nd-2, .nd-3, .nd-4 { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .nd-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nd-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -703,6 +703,9 @@ html.nd #dia-box label, html.nd #dia-box p { position: absolute; width: 1px; hei
 html.nd #work .set > .small { display: none; } html.nd #work .set .f { min-height: 48px; } html.nd #work .rest { font-weight: 600; }
 #nd-mais .nd-3 { grid-template-columns: 1.35fr 1fr 1fr; } #nd-mais .nd-3 button { font-size: .95rem; }
 html.nd-porpse #home-back { visibility: hidden; }
+html.nd body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 45; }
+html.nd-inicio body::before { background: #14532F; }
+#nd-calma p { margin: 0; color: var(--muted); font-size: 1.1rem; } html.nd #status.nao { color: var(--fg); font-weight: 600; border-left: 4px solid var(--crit); padding-left: 12px; }
 /* ---------- filme das novidades ---------- */
 #fl { position: fixed; inset: 0; z-index: 9050; background: #0A0E0B; color: #fff; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; padding: calc(24px + env(safe-area-inset-top)) 20px calc(14px + env(safe-area-inset-bottom)); }
 #fl .fl-cap { min-height: 5.2rem; font: 700 clamp(2rem, 9.4vw, 2.7rem)/1 var(--font-display); text-align: center; text-wrap: balance; max-width: 13em; justify-self: center; display: flex; align-items: center; }
@@ -8583,7 +8586,10 @@ html.nd-porpse #home-back { visibility: hidden; }
     var p = $('#pse-panel'), c = $('#nd-calma'); if (!p) return;
     if (!ND) { if (c) c.remove(); var m0 = $('#nd-min'); if (m0) m0.remove(); return; }
     if (!c) { c = document.createElement('div'); c.id = 'nd-calma'; p.insertBefore(c, p.firstChild); }
-    c.innerHTML = '<h1>Como foi?</h1>';
+    var pl = PLAN[day], dd = pl && (pl.feito || TDIA[pl.id] || HOJE);
+    c.innerHTML = '<h1>Como foi?</h1>' + (pl && pl.nome ? '<p>' + esc(pl.nome) + ' · ' + (dd === HOJE ? 'hoje' : fmtL(dd)) + '</p>' : '');
+    var stt = $('#status');
+    if (stt && !stt._nd) { stt._nd = new MutationObserver(function () { var nao = ND && /^(Já registaste outro|Não foi|Este treino|Esse dia|O PIN|Escolhe|Indica|Preenche|Sem )/.test(stt.textContent); stt.classList.toggle('nao', nao); if (nao) stt.scrollIntoView({ block: 'center' }); }); stt._nd.observe(stt, { childList: true, characterData: true, subtree: true }); }
     var m = $('#nd-min');
     if (!m) { m = document.createElement('div'); m.id = 'nd-min'; m.className = 'nd-4'; m.setAttribute('role', 'group'); m.setAttribute('aria-label', 'Duração em minutos'); var il = p.querySelector('.inline'); il.parentNode.insertBefore(m, il); }
     m.innerHTML = [45, 60, 75, 90].map(function (v) { return '<button type="button" data-nd-min="' + v + '" aria-pressed="' + (String($('#dur').value) === String(v)) + '">' + v + '</button>'; }).join('');
