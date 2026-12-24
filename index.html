@@ -706,6 +706,8 @@ html.nd-porpse #home-back { visibility: hidden; }
 html.nd body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 45; }
 html.nd-inicio body::before { background: #14532F; }
 #nd-calma p { margin: 0; color: var(--muted); font-size: 1.1rem; } html.nd #status.nao { color: var(--fg); font-weight: 600; border-left: 4px solid var(--crit); padding-left: 12px; }
+html.nd .brand > svg { display: none; } html.nd .brand::before { content: ""; flex: none; width: 69px; height: 42px; background: url(infinito-claro.webp) center / contain no-repeat; } html.nd .gorro { top: -20px; left: -10px; }
+@media (prefers-color-scheme: dark) { html.nd:not([data-theme="light"]) .brand::before { background-image: url(infinito.webp); } } html.nd[data-theme="dark"] .brand::before { background-image: url(infinito.webp); }
 /* ---------- filme das novidades ---------- */
 #fl { position: fixed; inset: 0; z-index: 9050; background: #0A0E0B; color: #fff; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; padding: calc(24px + env(safe-area-inset-top)) 20px calc(14px + env(safe-area-inset-bottom)); }
 #fl .fl-cap { min-height: 5.2rem; font: 700 clamp(2rem, 9.4vw, 2.7rem)/1 var(--font-display); text-align: center; text-wrap: balance; max-width: 13em; justify-self: center; display: flex; align-items: center; }
