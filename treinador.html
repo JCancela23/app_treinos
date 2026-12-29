@@ -4942,7 +4942,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   function avMontar() {
     var el = document.getElementById('t-avi'); AVC = 0;
     el.innerHTML = '<div class="panel" style="display:grid;gap:12px"><b>Enviar novidade</b>' +
-      '<div class="field"><label for="av-t">Título</label><input class="dt" id="av-t" maxlength="50" autocomplete="off" placeholder="ex.: Há novidades na app"></div>' +
+      '<div class="field"><label for="av-t">Título <span class="small">até 25 letras, para não ficar cortado</span></label><input class="dt" id="av-t" maxlength="25" autocomplete="off" placeholder="ex.: Há novidades na app"></div>' +
       '<div class="field"><label for="av-c">Mensagem <span class="small" id="av-n">0/150</span></label><textarea class="dt" id="av-c" rows="3" maxlength="150" placeholder="ex.: Já podes ver os vídeos dentro do treino."></textarea></div>' +
       '<div class="av-pre" aria-hidden="true"><img src="icon-atleta.png?v=2" alt=""><div><b id="av-pt">Título</b><span id="av-pc">Mensagem</span></div></div>' +
       '<div class="inline"><button type="button" class="chip" data-av="eu">Testar no meu telemóvel</button><button type="button" class="chip" data-av="todos">Enviar às alunas</button></div>' +

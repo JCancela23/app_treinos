@@ -708,6 +708,24 @@ html.nd-inicio body::before { background: #14532F; }
 #nd-calma p { margin: 0; color: var(--muted); font-size: 1.1rem; } html.nd #status.nao { color: var(--fg); font-weight: 600; border-left: 4px solid var(--crit); padding-left: 12px; }
 html.nd .brand > svg { display: none; } html.nd .brand::before { content: ""; flex: none; width: 69px; height: 42px; background: url(infinito-claro.webp) center / contain no-repeat; } html.nd .gorro { top: -20px; left: -10px; }
 @media (prefers-color-scheme: dark) { html.nd:not([data-theme="light"]) .brand::before { background-image: url(infinito.webp); } } html.nd[data-theme="dark"] .brand::before { background-image: url(infinito.webp); }
+html.nd-w .top, html.nd-w #wh-box, html.nd-w #nd-nav, html.nd-w #nd-hero, html.nd-w #resp-alert, html.nd-w #gate > :not(#nd-well), html.nd-w .foot { display: none !important; }
+html.nd-w #gate { border: 0; background: none; box-shadow: none; padding: 0; }
+#nd-well { display: grid; gap: 14px; padding: calc(env(safe-area-inset-top) + 4px) 0 24px; } #nd-well.g { opacity: .55; pointer-events: none; }
+.nw-b { display: flex; gap: 6px; } .nw-b i { flex: 1; height: 6px; border-radius: 9px; background: var(--line); } .nw-b .f { background: var(--accent); } .nw-b .a { background: var(--fg); }
+.nw-t { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--muted); font-size: 1.05rem; } .nw-t button { width: 44px; height: 44px; margin-left: -12px; border: 0; background: none; color: var(--fg); font-size: 2rem; line-height: 1; }
+#nd-well h1 { font-size: 2.9rem; line-height: .98; margin: 0 0 6px; outline: 0; text-wrap: balance; }
+.nw-o { display: grid; gap: 10px; } .nw-o button { display: flex; align-items: center; gap: 16px; min-height: 68px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--fg); font: 600 1.2rem var(--font-body); text-align: left; }
+.nw-o button[aria-pressed="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 2px var(--fg); } .nw-o b { flex: none; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; color: #0D120F; font: 700 1.4rem var(--font-display); }
+.nw-o .c1 { background: #3FCB77; } .nw-o .c2 { background: #A9D268; } .nw-o .c3 { background: #F0CB5C; } .nw-o .c4 { background: #F2A05A; } .nw-o .c5 { background: #EF7F72; }
+.nw-e { margin: 4px 0 0; font-weight: 600; border-left: 4px solid var(--crit); padding-left: 12px; }
+@media (prefers-reduced-motion: no-preference) { #nd-well h1, .nw-o { animation: nw-in .22s ease-out; } } @keyframes nw-in { from { opacity: 0; transform: translateX(18px); } }
+@media (max-height: 620px) { .nw-o button { min-height: 58px; } .nw-o b { width: 40px; height: 40px; } #nd-well h1 { font-size: 2.4rem; } }
+#nd-dia { position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--fg); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.di-t { position: sticky; top: 0; z-index: 1; background: var(--bg); display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top) + 6px) 20px 6px 8px; border-bottom: 1px solid var(--line); } .di-t button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--accent); font: 600 1.1rem var(--font-body); } .di-t span { color: var(--muted); font-size: .95rem; }
+.di-c { max-width: 560px; margin: 0 auto; padding: 18px 20px calc(40px + env(safe-area-inset-bottom)); } .di-c p { margin: 0; } .di-d { color: var(--muted); font-size: 1.05rem; } .di-c h1 { font-size: 2.6rem; line-height: 1; margin: 4px 0 14px; overflow-wrap: anywhere; } .di-c h2 { font: 700 1.5rem var(--font-display); margin: 26px 0 4px; }
+.di-s { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .di-s div { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; } .di-s b { font: 700 1.9rem/1.1 var(--font-display); } .di-s span { color: var(--muted); font-size: .9rem; }
+.di-f { font-weight: 600; margin: 6px 0 !important; } .di-e { padding: 11px 0; border-bottom: 1px solid var(--line); } .di-e > div { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; } .di-e b { font-weight: 600; font-size: 1.08rem; min-width: 0; overflow-wrap: anywhere; } .di-e span { color: var(--muted); text-align: right; flex: none; max-width: 48%; } .di-e p { color: var(--accent); font-weight: 600; margin-top: 3px; line-height: 1.4; }
+.di-r { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 6px 0 !important; } .di-n { color: var(--muted); font-style: italic; margin: 8px 0 0 !important; }
 /* ---------- filme das novidades ---------- */
 #fl { position: fixed; inset: 0; z-index: 9050; background: #0A0E0B; color: #fff; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; padding: calc(24px + env(safe-area-inset-top)) 20px calc(14px + env(safe-area-inset-bottom)); }
 #fl .fl-cap { min-height: 5.2rem; font: 700 clamp(2rem, 9.4vw, 2.7rem)/1 var(--font-display); text-align: center; text-wrap: balance; max-width: 13em; justify-self: center; display: flex; align-items: center; }
@@ -1451,6 +1469,7 @@ html.nd .brand > svg { display: none; } html.nd .brand::before { content: ""; fl
       $('#hstate').className = 'pill ' + s.c;
     }
     $('#hsave').disabled = t == null;
+    ndWell();
   }
   $('#hooper').addEventListener('click', function (e) {
     var b = e.target.closest('[data-h]');
@@ -1466,6 +1485,7 @@ html.nd .brand > svg { display: none; } html.nd .brand::before { content: ""; fl
       var t = hooperTotal();
       $('#wsum-t').textContent = 'Wellness de hoje · índice ' + t + ' · ' + estado(t).t;
     }
+    ndWell();
   }
   $('#hsave').addEventListener('click', function () {
     if (LIVE) return liveSaveWellness();
@@ -3917,8 +3937,8 @@ html.nd .brand > svg { display: none; } html.nd .brand::before { content: ""; fl
     rpc('atleta_wellness', { p_atleta: sess.id, p_pin: sess.pin, p_data: HOJE, p_sono: well[0], p_fadiga: well[2], p_dor: well[3], p_stress: well[1] }).then(function (r) {
       renderHooper();
       if (r && r.ok) { wellDone = true; liveWellScan([{ data: HOJE, sono: well[0], fadiga: well[2], dor: well[3], stress: well[1] }].concat(WELLHI ? [] : [])); applyGate(); renderWork(); lmbDepoisWellness(); return; }
-      $('#h-err').textContent = r && r.erro === 'pin' ? 'O PIN deixou de ser válido. Sai e entra outra vez.' : 'Não foi possível guardar. Tenta outra vez.';
-    }).catch(function (e) { renderHooper(); $('#h-err').textContent = netErr(e); });
+      $('#h-err').textContent = r && r.erro === 'pin' ? 'O PIN deixou de ser válido. Sai e entra outra vez.' : 'Não foi possível guardar. Tenta outra vez.'; ndWell();
+    }).catch(function (e) { renderHooper(); $('#h-err').textContent = netErr(e); ndWell(); });
   }
   var vInv = '';
   function collect() {
@@ -6136,7 +6156,7 @@ html.nd .brand > svg { display: none; } html.nd .brand::before { content: ""; fl
     var cls = 'hm-r' + (d === HOJE ? ' hoje' : '') + (!it || it.tipo === 'rest' ? ' hm-e' : '');
     if (!it) return '<div class="' + cls + '">' + lab + '<div class="hm-t"><small>Sem treino</small></div></div>';
     var inner = lab + '<div class="hm-t"><b>' + esc(it.nome) + '</b><small>' + esc(homeSub(it)) + '</small></div><span class="hm-st ' + s.c + '">' + esc(s.t) + '</span>';
-    return s.ix >= 0 ? '<button type="button" class="' + cls + '" data-ho="' + s.ix + '">' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
+    return s.ix >= 0 ? '<button type="button" class="' + cls + '" data-ho="' + s.ix + '">' + inner + '</button>' : ndDiaPode(it) ? '<button type="button" class="' + cls + '" data-nd-dia="' + esc(it.id) + '">' + inner.replace('</span>', ' ›</span>') + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
   }
   function homeFaseHtml(F, mon) {
     var f = F && F[mon]; if (!f || !(f.fase || f.objetivo || f.nota)) return '';
@@ -6208,7 +6228,7 @@ html.nd .brand > svg { display: none; } html.nd .brand::before { content: ""; fl
       if (n !== HN) return;
       if (!r || !r.ok) { if (!HC[key]) el.innerHTML = top + '<p class="small">Não foi possível carregar.</p>'; return; }
       var F = {}; if (mc && mc.ok) (mc.fases || []).forEach(function (f) { F[f.semana] = f; });
-      HC[key] = { B: homeIdx(r, atv), F: F }; draw(HC[key]);
+      HC[key] = { B: homeIdx(r, atv), F: F, R: r }; draw(HC[key]);
     }).catch(function (e) { if (n === HN && !HC[key]) el.innerHTML = top + '<p class="small">' + esc(netErr(e)) + '</p>'; });
   }
   function homeOn(on) {
@@ -8491,13 +8511,14 @@ html.nd .brand > svg { display: none; } html.nd .brand::before { content: ""; fl
   function ndLigar(on) {
     if (ND === on) return;
     ND = on; document.documentElement.classList.toggle('nd', on);
-    lsSet('alvo.nd', on && sess ? sess.id : null);
+    lsSet('alvo.nd', on && sess ? sess.id : null); if (!on) ndDiaFecha();
     var app = $('#atleta-app'), af = $('#after');
     if (on) { NDPAG = PAGON; PAGON = true; app.insertBefore(af, $('#wsum')); } else { PAGON = NDPAG; app.insertBefore(af, $('#wh-box').nextSibling); }
     PAGOV = false;
     if (sess && PLAN[day]) { renderWork(); if (HOME) homeRender(); ndPse(); }
     if (!$('#per-panel').hidden) ndMais();
     ndNav();
+    ndWell();
   }
   function ndTema(t) { if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }
 
@@ -8584,6 +8605,76 @@ html.nd .brand > svg { display: none; } html.nd .brand::before { content: ""; fl
   function ndVideoFecha() { var d = $('#nd-video'); if (!d) return; var b = d._de; d.remove(); if (!$('#lmb')) document.documentElement.classList.remove('lmb-on'); if (b && b.isConnected) b.focus({ preventScroll: true }); }
 
   /* fim: título e minutos em botões */
+  /* semanas anteriores (e seguintes): tocar num dia da Semana ou do Mês abre o treino, só para ver */
+  function ndDiaPode(it) { return ND && it.tipo === 'gym' && hfAllowed(); }
+  function ndDia(id, de) {
+    var t = null, R = null;
+    Object.keys(HC).forEach(function (k) { var x = HC[k].R; (x && x.treinos || []).forEach(function (y) { if (y.id === id) { t = y; R = x; } }); });
+    if (!t) return;
+    var reg = {}, sx = (R.sessoes || []).filter(function (x) { return x.treino_id === id; })[0], f = (R.faltas || []).filter(function (x) { return x.treino_id === id; })[0], fe = t.feito_em, bl = {};
+    (R.registos || []).forEach(function (x) { (reg[x.item_id] = reg[x.item_id] || []).push(x); });
+    (t.blocos || []).forEach(function (x) { bl[x.bloco] = x; });
+    var tem = function (i) { return !!(reg[i.id] && reg[i.id].length); }, todos = (t.itens || []).slice().sort(function (a, b) { return a.ordem - b.ordem; });
+    var its = todos.filter(function (i) { return i.alt_de ? tem(i) : tem(i) || !todos.some(function (a) { return a.alt_de === i.id && tem(a); }); });
+    var h = '', sec = '', cod = '';
+    its.forEach(function (i) {
+      var b = String(i.bloco).replace(/#\d+$/, ''), c = b + (i.circuito ? '#' + i.circuito : '');
+      if (b !== sec) { if (sec) h += ndDiaNota(R, fe, sec); sec = b; h += '<h2>' + esc(NDNOME[b] || b) + '</h2>'; cod = ''; }
+      if (c !== cod) { cod = c; var x = bl[c]; if (x && x.formato && x.formato !== 'livre') h += '<p class="di-f">' + esc(wodTitle(x)) + '</p>'; h += ndDiaRes(R, id, c); }
+      var T = i.registo_item && i.registo_item !== 'nenhum' ? (i.registo_item === 'feito' ? undefined : i.registo_item) : (i.registo && i.registo !== 'feito' ? i.registo : undefined);
+      var tx = (reg[i.id] || []).slice().sort(function (p, q) { return p.serie - q.serie; }).map(function (y) { return hfSerie(y, T); }).filter(Boolean).join(' · ');
+      h += '<div class="di-e"><div><b>' + esc(i.nome) + '</b><span>' + (i.series > 1 ? i.series + ' × ' : '') + esc(i.reps || '') + '</span></div>' + (tx ? '<p>✓ ' + esc(tx) + '</p>' : '') + '</div>';
+    });
+    if (sec) h += ndDiaNota(R, fe, sec);
+    var d = document.createElement('div'); d.id = 'nd-dia'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', t.nome || 'Treino'); d._de = de;
+    d.innerHTML = '<div class="di-t"><button type="button" data-di="x">‹ Voltar</button><span>Só para ver</span></div><div class="di-c"><p class="di-d">' + esc(fmtL(fe || t.data)) + '</p><h1>' + esc(t.nome || 'Treino') + '</h1>' +
+      (sx ? '<div class="di-s"><div><b>' + pt(sx.pse) + '</b><span>esforço</span></div><div><b>' + sx.minutos + '</b><span>minutos</span></div><div><b>' + pt(sx.pse * sx.minutos) + '</b><span>carga (UA)</span></div></div>' : '<p class="di-d">' + (f ? 'Não treinaste' + (f.motivo ? ': ' + esc(f.motivo === 'lesao' ? 'lesão' : f.motivo) : '') + '.' : fe ? 'Sem esforço registado.' : t.data < HOJE ? 'Ficou sem registo.' : 'Ainda por fazer.') + '</p>') + (h || '<p class="di-d">Sem exercícios.</p>') + '</div>';
+    document.body.appendChild(d); document.documentElement.classList.add('lmb-on'); d.querySelector('button').focus();
+  }
+  function ndDiaNota(R, fe, b) { return (R.notas || []).filter(function (x) { return x.data === fe && String(x.bloco).replace(/#\d+$/, '') === b && x.nota; }).map(function (x) { return '<p class="di-n">“' + esc(x.nota) + '”</p>'; }).join(''); }
+  function ndDiaRes(R, id, c) {
+    return (R.resultados || []).filter(function (x) { return x.treino_id === id && x.bloco === c; }).map(function (x) {
+      var v = x.completo && x.tempo_s != null ? Math.floor(x.tempo_s / 60) + ':' + p2(x.tempo_s % 60) : x.rondas != null ? x.rondas + (x.rondas === 1 ? ' volta' : ' voltas') + (x.reps ? ' + ' + x.reps + ' reps' : '') : x.reps != null ? x.reps + ' reps' : '';
+      return (v ? '<p class="di-r">Resultado: <b>' + esc(v) + '</b></p>' : '') + (x.nota ? '<p class="di-n">“' + esc(x.nota) + '”</p>' : '');
+    }).join('');
+  }
+  function ndDiaFecha() { var d = $('#nd-dia'); if (!d) return; var b = d._de; d.remove(); if (!$('#lmb')) document.documentElement.classList.remove('lmb-on'); if (b && b.isConnected) b.focus({ preventScroll: true }); }
+  document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target : null; if (!t) return; var o = t.closest('[data-nd-dia]'); if (o) return ndDia(o.getAttribute('data-nd-dia'), o); if (t.closest('[data-di]')) ndDiaFecha(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ndDiaFecha(); });
+  /* wellness: uma pergunta de cada vez, quatro toques e guarda. 1 é o melhor e 5 o pior, como sempre */
+  var NDW = 0, NDWT = 0, NDWABERTO = false, NDWQ = [
+    ['Como dormiste?', ['Muito bem', 'Bem', 'Normal', 'Mal', 'Muito mal']],
+    ['Como está o stress hoje?', ['Muito baixo', 'Baixo', 'Normal', 'Alto', 'Muito alto']],
+    ['Estás com cansaço?', ['Nenhum', 'Pouco', 'Normal', 'Bastante', 'Muito']],
+    ['Tens dores musculares?', ['Nenhumas', 'Poucas', 'Algumas', 'Bastantes', 'Muitas']]];
+  function ndWell() {
+    var g = $('#gate'), box = $('#nd-well'), on = ND && !!sess && !g.hidden && !$('#atleta-app').hidden;
+    document.documentElement.classList.toggle('nd-w', on);
+    if (!on) { if (box) box.remove(); NDWABERTO = false; return; }
+    if (!box) { box = document.createElement('div'); box.id = 'nd-well'; g.insertBefore(box, g.firstChild); }
+    if (!NDWABERTO) { NDWABERTO = true; NDW = Math.max(0, well.indexOf(null)); if (hooperTotal() != null) NDW = 0; window.scrollTo(0, 0); }
+    box.classList.remove('g');
+    var q = NDWQ[NDW], er = $('#h-err').textContent;
+    box.innerHTML = '<div class="nw-b" role="img" aria-label="Pergunta ' + (NDW + 1) + ' de 4">' + NDWQ.map(function (x, i) { return '<i class="' + (i < NDW ? 'f' : i === NDW ? 'a' : '') + '"></i>'; }).join('') + '</div>' +
+      '<div class="nw-t">' + (NDW ? '<button type="button" id="nw-v" aria-label="Pergunta anterior">‹</button>' : '') + '<span>Wellness de hoje</span></div>' +
+      '<h1 tabindex="-1">' + q[0] + '</h1><div class="nw-o">' + q[1].map(function (t, i) { return '<button type="button" data-nw="' + (i + 1) + '" aria-pressed="' + (well[NDW] === i + 1) + '"><b class="c' + (i + 1) + '" aria-hidden="true">' + (i + 1) + '</b>' + t + '</button>'; }).join('') + '</div>' +
+      (er ? '<p class="nw-e" role="alert">' + esc(er) + '</p><button type="button" class="primary" id="nw-r">Tentar outra vez</button>' : '');
+    if (er) $('#nw-r').scrollIntoView({ block: 'end' });
+  }
+  /* o esforço em falta esconde o wellness diretamente: acompanha sempre o que está à vista */
+  [$('#gate'), $('#atleta-app')].forEach(function (x) { new MutationObserver(ndWell).observe(x, { attributes: true, attributeFilter: ['hidden'] }); });
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('#nd-well button') : null; if (!t || NDWT) return;
+    if (t.id === 'nw-v') { NDW--; ndWell(); return; }
+    if (t.id === 'nw-r') { $('#h-err').textContent = ''; $('#hsave').click(); return; }
+    well[NDW] = +t.getAttribute('data-nw'); $('#h-err').textContent = '';
+    t.parentNode.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); });
+    NDWT = setTimeout(function () {
+      NDWT = 0; if (!$('#nd-well')) return;
+      if (NDW < 3) { NDW++; renderHooper(); var h = $('#nd-well h1'); if (h) h.focus({ preventScroll: true }); return; }
+      renderHooper(); $('#nd-well').classList.add('g'); $('#hsave').click();
+    }, 260);
+  });
   function ndPse() {
     var p = $('#pse-panel'), c = $('#nd-calma'); if (!p) return;
     if (!ND) { if (c) c.remove(); var m0 = $('#nd-min'); if (m0) m0.remove(); return; }
