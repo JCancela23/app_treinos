@@ -567,6 +567,7 @@ html:not(.onl) #mac-btn{display:none !important}  /* Online training mantém o M
 table.ac{table-layout:fixed;min-width:0;width:100%;font-size:.8rem} table.ac th{font-size:.64rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 3px;border-bottom:1px solid var(--line)} table.ac td{padding:8px 3px;border-bottom:1px solid var(--line);white-space:normal;overflow:hidden} table.ac td:not(:first-child),table.ac th:not(:first-child){text-align:center}
 table.ac th:nth-child(1),table.ac td:nth-child(1){width:23%} table.ac th:nth-child(2),table.ac td:nth-child(2){width:26%} table.ac th:nth-child(3),table.ac td:nth-child(3),table.ac th:nth-child(4),table.ac td:nth-child(4){width:10%} table.ac th:nth-child(5),table.ac td:nth-child(5){width:31%}
 table.ac tr.ac-r{cursor:pointer} .ac-h{display:flex;flex-wrap:wrap;gap:3px;padding:8px 2px} .ac-h i{width:11px;height:11px;border-radius:3px;border:1px solid var(--line);display:block} .ac-h i.on{background:var(--accent);border-color:var(--accent)}
+.av-pre{display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 14px} .av-pre img{width:40px;height:40px;border-radius:10px;flex:none} .av-pre div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;font-size:.95rem} .av-l{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)} .av-l:first-child{border-top:0} .av-l>span{display:flex;gap:6px;flex-wrap:wrap} .av-s{font-size:.8rem;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)} .av-s.on{color:var(--accent);border-color:var(--accent);font-weight:600} #t-avi [data-av]{min-height:44px} #t-avi textarea{width:100%;font:inherit;font-size:16px;padding:10px;resize:vertical}
 .mais-l{display:grid;gap:8px} .mais-l button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px;font-weight:700;text-align:left;font-size:.95rem;display:flex;align-items:center;justify-content:space-between;gap:10px} .mais-l button small{display:block;font-weight:400;opacity:.65;font-size:.78rem;margin-top:2px} .mais-l button i{font-style:normal;opacity:.5;font-size:1.3rem}
 #t-tabs{flex-wrap:nowrap;gap:4px} #t-tabs .chip{flex:0 0 auto;padding:6px 10px;font-size:.8rem} @media (max-width: 420px) { #t-tabs{gap:2px} #t-tabs .chip{flex:1 1 auto;padding:6px 4px;font-size:.72rem;text-align:center} table.ac td:nth-child(2){white-space:nowrap;font-size:.74rem} table.ac th{white-space:nowrap} }
 
@@ -4936,14 +4937,51 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
     if (c.getAttribute('data-v') === 'ver_lesoes' && !c.checked) body.editar_lesoes = false;
     accPatch(card.getAttribute('data-acu'), body);
   });
+  /* ---- Avisos: novidades para o Online training ---- */
+  var AVC = 0;
+  function avMontar() {
+    var el = document.getElementById('t-avi'); AVC = 0;
+    el.innerHTML = '<div class="panel" style="display:grid;gap:12px"><b>Enviar novidade</b>' +
+      '<div class="field"><label for="av-t">Título</label><input class="dt" id="av-t" maxlength="50" autocomplete="off" placeholder="ex.: Há novidades na app"></div>' +
+      '<div class="field"><label for="av-c">Mensagem <span class="small" id="av-n">0/150</span></label><textarea class="dt" id="av-c" rows="3" maxlength="150" placeholder="ex.: Já podes ver os vídeos dentro do treino."></textarea></div>' +
+      '<div class="av-pre" aria-hidden="true"><img src="icon-atleta.png?v=2" alt=""><div><b id="av-pt">Título</b><span id="av-pc">Mensagem</span></div></div>' +
+      '<div class="inline"><button type="button" class="chip" data-av="eu">Testar no meu telemóvel</button><button type="button" class="chip" data-av="todos">Enviar às alunas</button></div>' +
+      '<span class="small" id="av-m" role="status">Sai em poucos minutos, entre as 8 e as 21 horas. Só chega a quem aceitou os avisos.</span></div>' +
+      '<div class="panel" style="display:grid;gap:8px;margin-top:12px"><b>Quem tem as notificações ligadas</b><div id="av-q"><span class="small">A carregar…</span></div></div>';
+    tReq('/rest/v1/rpc/treinador_avisos', { method: 'POST', body: {} }).then(function (j) {
+      var q = document.getElementById('av-q'); if (!q) return; var L = (j && j.alunos) || [];
+      var s = function (on, t) { return '<span class="av-s' + (on ? ' on' : '') + '">' + (on ? '✓ ' : '– ') + t + '</span>'; };
+      q.innerHTML = L.length ? L.map(function (a) { return '<div class="av-l"><b>' + esc(a.nome) + '</b><span>' + (a.viu ? s(a.avisos, 'Avisos') + s(a.lembrete, 'Lembrete') : '<span class="av-s">Ainda não viu a mensagem</span>') + '</span></div>'; }).join('') : '<span class="small">Ainda não há alunos de Online training.</span>';
+    }).catch(function () { var q = document.getElementById('av-q'); if (q) q.innerHTML = '<span class="small">Não foi possível carregar.</span>'; });
+  }
+  document.addEventListener('input', function (e) {
+    if (!e.target || (e.target.id !== 'av-t' && e.target.id !== 'av-c')) return;
+    var t = document.getElementById('av-t').value.trim(), c = document.getElementById('av-c').value.trim(); avPede(0);
+    document.getElementById('av-pt').textContent = t || 'Título'; document.getElementById('av-pc').textContent = c || 'Mensagem'; document.getElementById('av-n').textContent = c.length + '/150';
+  });
+  function avPede(n) { AVC = n; var b = document.querySelector('[data-av="todos"]'); if (b) { b.textContent = n ? 'Confirmar envio' : 'Enviar às alunas'; b.setAttribute('aria-pressed', String(!!n)); } }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-av]') : null; if (!b || b.disabled) return;
+    var m = document.getElementById('av-m'), t = document.getElementById('av-t').value.trim(), c = document.getElementById('av-c').value.trim(), eu = b.getAttribute('data-av') === 'eu';
+    if (!t || !c) { m.textContent = 'Escreve o título e a mensagem.'; return; }
+    if (!eu && !AVC) { avPede(1); m.textContent = 'Vai para todas as alunas com os avisos ligados. Carrega outra vez para confirmar.'; return; }
+    b.disabled = true; m.textContent = 'A enviar…';
+    tReq('/rest/v1/rpc/treinador_novidade', { method: 'POST', body: { p_titulo: t, p_corpo: c, p_so_eu: eu } }).then(function (j) {
+      b.disabled = false; avPede(0);
+      if (!j || !j.ok) { m.textContent = 'Não foi possível enviar. Tenta outra vez.'; return; }
+      m.textContent = !j.n ? 'Ninguém tem os avisos ligados.' : eu ? 'Vai chegar ao teu telemóvel em poucos minutos.' : j.n === 1 ? 'Só tu tens os avisos ligados. Vai chegar ao teu telemóvel.' : 'Vai chegar a ' + j.n + ' pessoas, contigo incluído.';
+      if (!eu && j.n) { document.getElementById('av-t').value = ''; document.getElementById('av-c').value = ''; }
+    }).catch(function () { b.disabled = false; avPede(0); m.textContent = 'Não foi possível enviar. Vê se tens internet.'; });
+  });
   function maisIr(v) {
     var home = document.getElementById('mais-home'), sub = document.getElementById('mais-sub'), h = document.getElementById('mais-h'), ex = document.getElementById('t-expl'), ac = document.getElementById('t-acc');
     if (!home || !sub) return;
     home.hidden = v !== 'home'; sub.hidden = v === 'home';
     ex.hidden = v !== 'exp'; ACS.open = v === 'acc'; ACS.novo = false; ACS.msg = '';
-    h.textContent = v === 'exp' ? 'Exportar dados' : v === 'acc' ? 'Acessos' : v === 'tip' ? 'Tipos de atividade' : 'Mais';
+    h.textContent = v === 'exp' ? 'Exportar dados' : v === 'acc' ? 'Acessos' : v === 'tip' ? 'Tipos de atividade' : v === 'avi' ? 'Avisos' : 'Mais';
     var tp = document.getElementById('t-tip'); if (tp) { tp.hidden = v !== 'tip'; if (v === 'tip') tipCarregar(); }
     if (v === 'exp') liveExpMontar();
+    var av = document.getElementById('t-avi'); if (av) { av.hidden = v !== 'avi'; if (v === 'avi') avMontar(); }
     if (v === 'acc') accCarregar(); else if (ac) ac.hidden = true;
   }
   /* ---------- tipos de atividade que os alunos podem escolher ao registar uma atividade fora do plano ---------- */
@@ -5012,9 +5050,10 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       '<button type="button" data-t2="gatl"><span>Atletas<small>Criar, editar e gerir atletas</small></span><i>›</i></button>' +
       '<button type="button" data-mais="acc"><span>Acessos<small>Quem vê o quê, e adicionar pessoas</small></span><i>›</i></button>' +
       '<button type="button" data-mais="tip"><span>Tipos de atividade<small>Surf, ciclismo… os que os alunos podem escolher</small></span><i>›</i></button>' +
+      '<button type="button" data-mais="avi"><span>Avisos<small>Enviar novidades e ver quem tem as notificações ligadas</small></span><i>›</i></button>' +
       '<button type="button" data-t2="eu"><span>Eu<small>Os meus treinos e dados</small></span><i>›</i></button>' +
       '<button type="button" id="t-sair2"><span>Sair</span></button></div>' +
-      '<div id="mais-sub" hidden><button type="button" class="chip" data-mais="home" style="margin-bottom:10px">← Mais</button><div id="t-expl" class="mais-l" style="display:grid;gap:8px" hidden></div><div id="t-acc" hidden></div><div id="t-tip" hidden></div></div>';
+      '<div id="mais-sub" hidden><button type="button" class="chip" data-mais="home" style="margin-bottom:10px">← Mais</button><div id="t-expl" class="mais-l" style="display:grid;gap:8px" hidden></div><div id="t-acc" hidden></div><div id="t-tip" hidden></div><div id="t-avi" hidden></div></div>';
     sm.addEventListener('click', function (e) {
       var b = e.target.closest('[data-sm2]'); if (b) { SEMM = b.getAttribute('data-sm2'); semModo(); return; }
       var f = e.target.closest('[data-acf]'); if (f) { ACF = f.getAttribute('data-acf'); acRender(); return; }

@@ -7,7 +7,7 @@ self.addEventListener('push', function (e) {
   /* bolinha vermelha no ícone; sai quando a app abre */
   if (self.navigator.setAppBadge) e.waitUntil(self.navigator.setAppBadge(1).catch(function () {}));
   e.waitUntil(self.registration.showNotification(d.titulo || 'Falta o teu wellness', {
-    body: d.corpo || 'São quatro toques.', icon: 'icon-atleta.png', tag: 'wellness', lang: 'pt-PT'
+    body: d.corpo || 'São quatro toques.', icon: 'icon-atleta.png?v=2', tag: d.etiqueta || 'wellness', lang: 'pt-PT'
   }));
 });
 self.addEventListener('notificationclick', function (e) {
