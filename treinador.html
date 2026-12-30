@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-title" content="1% Treinador">
+<link rel="manifest" href="treinador.webmanifest">
 <link rel="apple-touch-icon" href="icon-treinador.png?v=1">
 <link rel="icon" type="image/png" href="icon-treinador.png?v=1">
 <title>1% · Treinador</title>
@@ -4941,7 +4942,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
   var AVC = 0;
   function avMontar() {
     var el = document.getElementById('t-avi'); AVC = 0;
-    el.innerHTML = '<div class="panel" style="display:grid;gap:12px"><b>Enviar novidade</b>' +
+    el.innerHTML = '<div class="panel" id="av-eu" style="display:grid;gap:12px;margin-bottom:12px"></div><div class="panel" style="display:grid;gap:12px"><b>Enviar novidade</b>' +
       '<div class="field"><label for="av-t">Título <span class="small">até 25 letras, para não ficar cortado</span></label><input class="dt" id="av-t" maxlength="25" autocomplete="off" placeholder="ex.: Há novidades na app"></div>' +
       '<div class="field"><label for="av-c">Mensagem <span class="small" id="av-n">0/150</span></label><textarea class="dt" id="av-c" rows="3" maxlength="150" placeholder="ex.: Já podes ver os vídeos dentro do treino."></textarea></div>' +
       '<div class="av-pre" aria-hidden="true"><img src="icon-atleta.png?v=2" alt=""><div><b id="av-pt">Título</b><span id="av-pc">Mensagem</span></div></div>' +
@@ -4949,6 +4950,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       '<span class="small" id="av-m" role="status">Sai em poucos minutos, entre as 8 e as 21 horas. Só chega a quem aceitou os avisos.</span></div>' +
       '<div class="panel" style="display:grid;gap:8px;margin-top:12px"><b>Quem tem as notificações ligadas</b><div id="av-q"><span class="small">A carregar…</span></div></div>';
     tReq('/rest/v1/rpc/treinador_avisos', { method: 'POST', body: {} }).then(function (j) {
+      AVK = (j && j.vapid) || ''; avEu();
       var q = document.getElementById('av-q'); if (!q) return; var L = (j && j.alunos) || [];
       var s = function (on, t) { return '<span class="av-s' + (on ? ' on' : '') + '">' + (on ? '✓ ' : '– ') + t + '</span>'; };
       q.innerHTML = L.length ? L.map(function (a) { return '<div class="av-l"><b>' + esc(a.nome) + '</b><span>' + (a.viu ? s(a.avisos, 'Avisos') + s(a.lembrete, 'Lembrete') : '<span class="av-s">Ainda não viu a mensagem</span>') + '</span></div>'; }).join('') : '<span class="small">Ainda não há alunos de Online training.</span>';
@@ -4973,6 +4975,39 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       if (!eu && j.n) { document.getElementById('av-t').value = ''; document.getElementById('av-c').value = ''; }
     }).catch(function () { b.disabled = false; avPede(0); m.textContent = 'Não foi possível enviar. Vê se tens internet.'; });
   });
+  /* notificações para mim, nesta app */
+  var AVK = '';
+  function avB64(s) { s = (s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/'); var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function avPode() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function avEu(msg) {
+    var el = document.getElementById('av-eu'); if (!el) return;
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent), h = '<b>As minhas notificações</b><p class="small">Notas, dores, treinos que não fizeram, respostas e wellness preocupante. Só dos alunos do Online training, entre as 7 e as 23 horas.</p>';
+    if (!avPode()) { el.innerHTML = h + '<p class="small"><b>' + (ios ? 'Abre a app pelo ícone do ecrã principal para as poderes ligar.' : 'Este navegador não recebe notificações.') + '</b></p>'; return; }
+    if (Notification.permission === 'denied') { el.innerHTML = h + '<p class="small"><b>Estão bloqueadas neste telemóvel.</b> Abre Definições › Notificações › 1% Treinador e permite.</p>'; return; }
+    navigator.serviceWorker.getRegistration('./').then(function (g) { return g ? g.pushManager.getSubscription() : null; }).catch(function () { return null; }).then(function (s) {
+      var on = !!s && Notification.permission === 'granted' && lsGet('alvo.t.av') === '1';
+      el.innerHTML = h + '<div class="inline"><button type="button" class="chip" id="av-lig" aria-pressed="' + on + '">' + (on ? '✓ Ligadas' : 'Ligar neste telemóvel') + '</button>' + (on ? '<button type="button" class="chip" id="av-des">Desligar</button>' : '') + '</div><span class="small" role="status">' + esc(msg || '') + '</span>';
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('#av-lig,#av-des') : null; if (!b || b.disabled) return;
+    var des = b.id === 'av-des'; if (!des && b.getAttribute('aria-pressed') === 'true') return;
+    b.disabled = true;
+    var pr = des ? Promise.resolve('granted') : Notification.requestPermission();
+    pr.then(function (p) {
+      if (p !== 'granted') { avEu('Não deste autorização.'); return; }
+      return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (g) {
+        return g.pushManager.getSubscription().then(function (s) { return s || (des ? null : g.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: avB64(AVK) })); });
+      }).then(function (s) {
+        if (!s) { lsSet('alvo.t.av', '0'); avEu('Desligadas.'); return; }
+        return tReq('/rest/v1/rpc/treinador_sub', { method: 'POST', body: { p_sub: s.toJSON(), p_ligar: !des } }).then(function (j) {
+          if (!j || !j.ok) { avEu('Não foi possível guardar. Tenta outra vez.'); return; }
+          lsSet('alvo.t.av', des ? '0' : '1'); avEu(des ? 'Desligadas.' : 'Já está. Quando um aluno do Online deixar uma nota, recebes aqui.');
+        });
+      });
+    }).catch(function () { avEu('Não foi possível. Vê se tens internet e tenta outra vez.'); });
+  });
+  (function () { var lim = function () { if (!document.hidden && navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {}); }; lim(); document.addEventListener('visibilitychange', lim); })();
   function maisIr(v) {
     var home = document.getElementById('mais-home'), sub = document.getElementById('mais-sub'), h = document.getElementById('mais-h'), ex = document.getElementById('t-expl'), ac = document.getElementById('t-acc');
     if (!home || !sub) return;
@@ -5050,7 +5085,7 @@ body:has(#view-treinador:not([hidden])) .tile .big { font-size: 1.3rem; white-sp
       '<button type="button" data-t2="gatl"><span>Atletas<small>Criar, editar e gerir atletas</small></span><i>›</i></button>' +
       '<button type="button" data-mais="acc"><span>Acessos<small>Quem vê o quê, e adicionar pessoas</small></span><i>›</i></button>' +
       '<button type="button" data-mais="tip"><span>Tipos de atividade<small>Surf, ciclismo… os que os alunos podem escolher</small></span><i>›</i></button>' +
-      '<button type="button" data-mais="avi"><span>Avisos<small>Enviar novidades e ver quem tem as notificações ligadas</small></span><i>›</i></button>' +
+      '<button type="button" data-mais="avi"><span>Avisos<small>As minhas notificações e novidades para o Online</small></span><i>›</i></button>' +
       '<button type="button" data-t2="eu"><span>Eu<small>Os meus treinos e dados</small></span><i>›</i></button>' +
       '<button type="button" id="t-sair2"><span>Sair</span></button></div>' +
       '<div id="mais-sub" hidden><button type="button" class="chip" data-mais="home" style="margin-bottom:10px">← Mais</button><div id="t-expl" class="mais-l" style="display:grid;gap:8px" hidden></div><div id="t-acc" hidden></div><div id="t-tip" hidden></div><div id="t-avi" hidden></div></div>';
